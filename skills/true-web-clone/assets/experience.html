@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>True Web Clone · Interaction Replay</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--fg:#f6f6ea;--mute:#b8b9b1;--line:#414344;--hot:#ffdc29}
+body{margin:0 auto;background:#191b1c;color:var(--fg);font:15px system-ui,sans-serif;max-width:1720px;padding:0 3.5vw 3rem}
+header,nav,section,figcaption{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding:20px 0}
+header b{letter-spacing:-.04em;font-size:20px}
+header i{width:22px;height:21px;border:3px solid var(--hot);box-shadow:-4px 4px var(--hot);margin:0 3px 4px 4px}
+header span{margin-left:auto;color:var(--mute)}
+h1{font-size:clamp(1.6rem,4vw,4rem);letter-spacing:-.06em;margin:24px 0 16px;line-height:1.08}
+nav{margin-bottom:18px}
+button,select{font:inherit;border:1px solid var(--line);background:#191b1c;color:var(--fg);border-radius:6px;padding:10px 15px;max-width:100%;cursor:pointer}
+button:hover,select:hover{border-color:var(--mute)}
+#play{color:#121212;background:var(--hot);font-weight:650;min-width:100px}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.7vw}
+figure{margin:0;min-width:0}
+figcaption{justify-content:space-between;margin-bottom:10px}
+.stats,time,output{font:13px ui-monospace,monospace;color:var(--mute);font-variant-numeric:tabular-nums}
+.frame{position:relative;max-width:100%;margin:auto;background:#0d0f10;overflow:hidden}
+.pointer{position:absolute;width:17px;height:17px;border:2px solid #fff;border-radius:50%;background:#2929298a;box-shadow:0 0 0 1px #1119;transform:translate(-50%,-50%);pointer-events:none}
+.pointer.down{background:var(--hot);box-shadow:0 0 0 5px #ffdc295e,0 0 0 6px #17171780}
+#pointer[aria-pressed=true]{color:var(--hot)}
+#sequence,#pointer{min-width:105px}
+img{display:block;width:100%;height:auto}
+.mobile .frame{width:min(100%,31vh)}
+.region{position:absolute;border:2px dashed var(--hot);pointer-events:none}
+.stats{margin:10px 0 0;line-height:1.6}
+section{padding:20px 0;border-bottom:1px solid var(--line)}
+input{flex:1;min-width:90px;accent-color:var(--hot)}
+summary{cursor:pointer}
+p,details{line-height:1.6;color:var(--mute);overflow-wrap:anywhere}
+#issue{color:var(--hot)}
+pre{font:13px ui-monospace,monospace;white-space:pre-wrap}
+@media(max-width:620px){main:not(.mobile){grid-template-columns:1fr}nav{gap:6px}select,button{padding:9px}section{gap:6px}.stats,time{font-size:11px}}
+</style>
+<header><i></i><b>True Web Clone</b><span>Interaction Replay</span></header>
+<h1>Follow the interaction</h1>
+<nav><select aria-label="Viewport" id="view"><option value="desktop">Desktop</option><option value="mobile">Touch</option></select>
+<select id="step" aria-label="Step"></select><button id="next">Next step →</button><button id="sequence">Full path</button><button id="pointer" aria-pressed="true">Show input</button></nav>
+<main></main>
+<section><button id="play">Replay</button><input type="range" step="1" aria-label="Time in milliseconds"><output></output></section>
+<p id="issue"></p>
+<details><summary>Recorded action</summary><pre></pre></details>
+<details id="review" hidden><summary></summary><pre></pre></details>
+<p>Full path plays the sampled steps in order. The ring shows the last input observed near a sample. A yellow center indicates a press. Times run from input dispatch, or the first sample for an entrance. The dashed box marks the measured area. Peak is the largest change from the last pre-input frame or first entrance frame. Idle measures change just before input. Background movement can affect both. Check direction, content, return state and any issues in the full report.</p>
+<script>
+const data = /*REPLAY*/;
+const $ = selector => document.querySelector(selector);
+const view = $('#view'), step = $('#step'), slider = $('input'), play = $('#play');
+const sequence = $('#sequence'), pointer = $('#pointer');
+pointer.hidden = !data.rows.some(row => [row.before, row.after].some(trace => trace?.frames.some(f => f.pointer)));
+let rows, frames, raf = 0;
+const labels = data.edited ? ['Before edit', 'Edited replay'] : ['Source', 'Offline replay'];
+if (data.issues.length || (data.originalStatus && data.originalStatus !== 'PASS')) {
+  const previous = data.originalStatus ? ' · Original ' + data.originalStatus : '';
+  $('#review').hidden = false;
+  $('#review summary').textContent = 'Review · ' + data.issues.length + ' issues in this run' + previous;
+  $('#review pre').textContent = data.issues.join('\n') || 'See the original report for outstanding issues.';
+}
+const pct = v => (100 * v).toFixed(1) + '%';
+function seek(ms) {
+  slider.value = Math.round(ms);
+  $('output').textContent = slider.value + ' ms';
+  for (const { trace, el } of frames) {
+    if (!trace) continue;
+    const f = trace.frames.findLast(f => f.ms <= ms) || trace.frames[0];
+    if (el.querySelector('img').getAttribute('src') !== f.file) el.querySelector('img').src = f.file;
+    el.querySelector('time').textContent = f.ms + ' ms';
+    const ring = el.querySelector('.pointer');
+    ring.hidden = !f.pointer || pointer.getAttribute('aria-pressed') !== 'true';
+    if (!ring.hidden) {
+      ring.style.left = pct(f.pointer.x);
+      ring.style.top = pct(f.pointer.y);
+      ring.classList.toggle('down', f.pointer.down);
+    }
+  }
+}
+function pause() {
+  cancelAnimationFrame(raf);
+  raf = 0;
+  play.textContent = 'Replay';
+  sequence.textContent = 'Full path';
+}
+function show() {
+  pause();
+  const row = rows[step.selectedIndex];
+  const main = $('main');
+  main.replaceChildren();
+  main.className = view.value;
+  frames = [row.before, row.after].map((trace, index) => {
+    const el = document.createElement('figure');
+    el.innerHTML = '<figcaption><b></b><time></time></figcaption><div class="frame"><img><div hidden class="region"></div><i hidden class="pointer"></i></div><p class="stats"></p>';
+    el.querySelector('b').textContent = labels[index];
+    el.querySelector('img').alt = labels[index] + ' frame';
+    main.append(el);
+    if (!trace) { el.querySelector('p').textContent = 'No reference available'; return { el }; }
+    const [x, y, w, h] = trace.region;
+    if (w < 1 || h < 1) {
+      const area = el.querySelector('.region');
+      area.hidden = false;
+      Object.assign(area.style, {left:pct(x),top:pct(y),width:pct(w),height:pct(h)});
+    }
+    const stats = ['Peak ' + pct(trace.peak)];
+    if (trace.action !== 'entrance') stats.push('Idle ' + pct(trace.idle));
+    if (trace.checks.includes('whileHeld')) {
+      stats.push('Pressed state in ' + trace.frames.filter(f => f.pointer?.down && f.heldState).length + ' held samples');
+    }
+    if (trace.checks.includes('during')) {
+      const frame = trace.frames.find(f => f.ms >= 0 && f.observed);
+      stats.push(frame ? 'Target exposed at +' + frame.ms + ' ms' : 'Target never exposed');
+    }
+    if (trace.checks.includes('still')) stats.push('Checking for stillness');
+    if (trace.travel) stats.push('Travel ' + trace.travel.axis + ' ' +
+      (trace.travel.delta === undefined ? 'unavailable' : Math.round(trace.travel.delta) + ' px'));
+    if (trace.playing || trace.checks.includes('video')) {
+      stats.push('Videos advancing ' + trace.playing);
+      if (trace.playingAtEnd !== undefined) stats.push('Still advancing at end ' + trace.playingAtEnd);
+    }
+    if (trace.textures) stats.push('Video texture streams advancing ' + trace.textures.advancing);
+    if (trace.inputs !== undefined) stats.push('Inputs ' + trace.inputs);
+    el.querySelector('p').textContent = stats.join(' · ');
+    return { trace, el };
+  });
+  const times = frames.flatMap(f => f.trace?.frames.map(f => f.ms) || []);
+  slider.min = Math.min(...times);
+  slider.max = Math.max(...times);
+  $('pre').textContent = JSON.stringify(row.step, null, 2);
+  $('#issue').textContent = data.issues.filter(s => s.includes(row.id + ' ')).join(' · ');
+  seek(+slider.min);
+}
+function filter() {
+  rows = data.rows.filter(r => r.id.startsWith(view.value + '-'));
+  step.replaceChildren(...rows.map((r, i) => new Option(i ? i + ' · ' + (r.step.name || r.after.action) :
+    r.after.action === 'entrance' ? 'Entrance' : 'Initial view', i)));
+  step.selectedIndex = Math.max(0, rows.findIndex(row => row.after.action !== 'wait'));
+  show();
+}
+function replay(all = false) {
+  if (raf) return pause();
+  play.textContent = 'Pause';
+  if (all) sequence.textContent = 'Stop path';
+  const start = performance.now() - (+slider.value >= +slider.max ? +slider.min : +slider.value);
+  const tick = now => {
+    seek(Math.min(+slider.max, now - start));
+    if (now - start >= +slider.max) {
+      if (all && step.selectedIndex + 1 < rows.length) {
+        step.selectedIndex++;
+        show();
+        replay(true);
+      } else pause();
+    }
+    else raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+play.onclick = () => replay();
+sequence.onclick = () => {
+  if (raf) return pause();
+  step.selectedIndex = 0;
+  show();
+  replay(true);
+};
+pointer.onclick = () => {
+  pointer.setAttribute('aria-pressed', String(pointer.getAttribute('aria-pressed') !== 'true'));
+  seek(+slider.value);
+};
+slider.oninput = () => { pause(); seek(+slider.value); };
+$('#next').onclick = () => { step.selectedIndex = (step.selectedIndex + 1) % rows.length; show(); };
+step.onchange = show;
+view.onchange = filter;
+if (matchMedia('(max-width:620px)').matches && data.rows.some(row => row.id.startsWith('mobile-'))) view.value = 'mobile';
+filter();
+</script>
+</html>

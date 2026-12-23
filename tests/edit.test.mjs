@@ -51,11 +51,81 @@ test('edits keep text literal, replace an image and replay the panel at both wid
   await assert.rejects(apply(rules), /EEXIST/);
 });
 
+test('review an altered standalone server without executing code from the delivered folder', async t => {
+  const { out, apply } = await setup(t);
+  await apply([{ selector: 'h1', text: 'Preview' }]);
+  await writeFile(join(out, 'serve.mjs'), 'throw new Error("must never run")');
+  await assert.rejects(exec(process.execPath, [edit, '--verify', out]), e => e.code === 2);
+  const report = JSON.parse(await readFile(join(out, 'EDIT-REPORT.json'), 'utf8'));
+  assert.ok(report.issues.some(issue => issue.includes('standalone server')));
+  assert.ok(report.local.states['mobile-1']);
+});
+
 test('ambiguous, nested and absent text targets require review', async t => {
   const { out, apply } = await setup(t);
   await assert.rejects(apply(['p','body','.missing'].map(selector => ({ selector, text: 'Changed' }))), e => e.code === 2);
   const { issues } = JSON.parse(await readFile(join(out, 'EDIT-REPORT.json'), 'utf8'));
   for (const issue of ['matched 2', 'text not applied', 'matched 0']) assert.ok(issues.some(s => s.includes(issue)));
+});
+
+test('a text color can be protected outside its target at each width and after input', async t => {
+  const { base, out, apply } = await setup(t);
+  const markup = `<meta name="viewport" content="width=device-width">
+    <style>h1{font-size:24px}#wall{position:fixed;inset:58% 0 0;background:blue}
+      @media(max-width:640px){#wall{inset:70% 0 0}}</style>
+    <body><h1>North</h1><div id="wall"></div><section hidden id="panel">View</section>
+    <button id="open" onclick="document.querySelector('#panel').hidden=false;
+      document.querySelector('#wall').style.backgroundColor=getComputedStyle(document.querySelector('h1')).color">Open</button>`;
+  await writeFile(join(base, 'index.html'), markup);
+  const keepColorOut = { desktop: [0, .6, 1, .3], mobile: [.1, .72, .8, .18] };
+  await assert.rejects(apply([{ selector: 'h1', style: { color: '#a03040' }, after: [0, 1], keepColorOut }]),
+    e => e.code === 2);
+  const report = JSON.parse(await readFile(join(out, 'EDIT-REPORT.json')));
+  for (const view of ['desktop', 'mobile']) {
+    const before = report.local.states[view + '-0'].ink[0];
+    assert.equal(before.protectedPixels, 0);
+    assert.equal(before.flatColor, '#ffffff');
+    assert.ok(before.estimatedContrast > 4.5);
+    assert.ok(report.local.states[view + '-1'].ink[0].protectedPixels > 1000);
+    assert.ok(report.issues.some(s => s.includes(view + '-1') && s.includes('protected region')));
+  }
+});
+
+test('faint text on a flat background gets advice without changing the requested color', async t => {
+  const { base, out, apply } = await setup(t);
+  await writeFile(join(base, 'index.html'), html.replace('<head>', '<head><meta name="viewport" content="width=device-width">'));
+  const rule = { selector: 'h1', style: { color: '#ffd966' }, keepColorOut: [.1, .7, .8, .1] };
+  for (const keepColorOut of [[0,0,1,0], [.2,0,.9,1], [0,0,.1], {desktop:[.1,.1,.1,.1]}, null]) {
+    await assert.rejects(apply([{ ...rule, keepColorOut }]), /keepColorOut/);
+  }
+  await assert.rejects(apply([{ selector: 'h1', text: 'Next', keepColorOut: rule.keepColorOut }]), /keepColorOut/);
+  await apply([rule]);
+  const report = JSON.parse(await readFile(join(out, 'EDIT-REPORT.json')));
+  assert.equal(report.advice.length, 2, JSON.stringify(Object.values(report.local.states).map(s => s.ink)));
+  const ink = report.local.states['desktop-0'].ink[0];
+  assert.equal(ink.requested, '#ffd966');
+  assert.equal(ink.flatColor, '#ffffff');
+  assert.ok(ink.estimatedContrast > 1.3 && ink.estimatedContrast < 1.5);
+});
+
+test('passive text above a canvas is visible but a covered label and an inert button are not exposed', async t => {
+  const { base, apply, out } = await setup(t);
+  await writeFile(join(base, 'index.html'), `<meta name="viewport" content="width=device-width">
+    <style>canvas{position:fixed;inset:0;width:100%;height:100%;background:white}
+      main{position:relative;pointer-events:none}p{margin:0;height:80px}
+      #cover{position:absolute;inset:80px 0 auto;height:80px;background:#888;pointer-events:auto}
+      #open{position:relative}</style>
+    <canvas></canvas><main><p id="title">One</p><p id="caption">Two</p><div id="cover"></div>
+    <button id="inert">Three</button></main><button id="open" onclick="document.querySelector('#panel').hidden=false">Open</button>
+    <section hidden id="panel">Panel</section>`);
+  const rules = ['#title', '#caption', '#inert'].map(selector => ({selector, text: 'Now', after: 1}));
+  await assert.rejects(apply(rules), e => e.code === 2);
+  const { issues } = JSON.parse(await readFile(join(out, 'EDIT-REPORT.json')));
+  for (const view of ['desktop', 'mobile']) {
+    assert.ok(issues.includes(view + '-1 #caption is not exposed after step 1'));
+    assert.ok(issues.includes(view + '-1 #inert is not exposed after step 1'));
+  }
+  assert.ok(!issues.some(s => s.includes('#title')), JSON.stringify(issues));
 });
 
 test('reject unsupported CSS, image traversal, symlink escape and nested output', async t => {
@@ -90,7 +160,35 @@ test('Studio can undo, export JSON and switch to interaction preview', async t =
   const [rule] = JSON.parse(await readFile(await (await download).path(), 'utf8'));
   assert.equal(rule.text, 'Second');
   assert.equal(await page.locator(rule.selector).textContent(), rule.text);
-  await page.getByRole('button', {name:'Pick an element'}).click();
+  await page.getByRole('button', {name:'Preview page'}).click();
   await page.locator('#open').click();
   assert.ok(await page.locator('#panel').isVisible());
+});
+
+
+test('Studio edits a direct label and keeps live nested controls and styles', async t => {
+  const { base, apply } = await setup(t);
+  await writeFile(join(base, 'index.html'), html.replace('>Open</button>', '>  Open  <span>7</span></button>'));
+  const studio = await readFile(new URL('../skills/true-web-clone/assets/studio.js', import.meta.url), 'utf8');
+  const { server, url } = await serve(base, { studio });
+  t.after(() => server.close());
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(3000);
+  await page.goto(url);
+  await page.locator('#open').click({ position: { x: 9, y: 10 } });
+  const field = page.getByRole('textbox', { name: 'Text', exact: true });
+  assert.ok(await field.isVisible(), 'direct label should be editable');
+  assert.equal(await field.inputValue(), 'Open');
+  await field.fill('Browse');
+  assert.equal(await page.locator('#open').textContent(), '  Browse  7');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  assert.equal(await page.locator('#open').textContent(), '  Open  7');
+  await field.fill('Explore');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export edits' }).click();
+  const rules = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+  assert.deepEqual(rules, [{ selector: '#open', preserveChildren: true, matchText: 'Open', text: 'Explore' }]);
+  await apply(rules);
 });

@@ -1,11 +1,12 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { lstat, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
 import { checkControl, chooseSteps, inspectView, settle } from './discover.mjs';
 import { incidental } from './serve.mjs';
+import { gesture, observeTextures, responseIssues, traceInput } from './experience.mjs';
 
-const views = {
+export const views = {
   desktop: { width: 1440, height: 900 },
   mobile: { width: 390, height: 844 }
 };
@@ -72,20 +73,93 @@ async function measure(page, dir, name, motion) {
   return { ...metrics, screen };
 }
 
-async function exercise(page, step, discovered) {
+async function exercise(page, step, discovered, cdp, mobile, progress) {
   const options = discovered ? { timeout: 3500 } : {};
-  if (step.click) await page.locator(step.click).first().click(options);
-  else if (step.hover) await page.locator(step.hover).first().hover(options);
+  if (step.click) {
+    let target = page.locator(step.click).filter({ visible: true }).first();
+    if (discovered && cdp && ['details', 'disclosure'].includes(step.kind)) {
+      // A selector can resolve to a different button after the first click.
+      // Keep the actual element and check its semantics again before closing.
+      if (!step.close) progress.opener = await target.elementHandle(options);
+      const control = progress.opener;
+      if (!control || !await control.evaluate((el, { click, kind, panel, close }) => {
+        if (!el.isConnected || document.querySelector(click) !== el || el.form ||
+            el.closest('form,[inert],[aria-disabled=true],:disabled,[contenteditable]') ||
+            el.matches('[formaction],[download]') || el.querySelector('a,button,input,select,textarea')) return false;
+        if (kind === 'details') return el.matches('details > summary') && el.parentElement.open === !!close;
+        const region = document.getElementById(el.getAttribute('aria-controls'));
+        return el.localName === 'button' && el.getAttribute('aria-expanded') === String(!!close) &&
+          region?.matches('nav,ul,[role=navigation],[role=menu],[role=region]') && document.querySelector(panel) === region;
+      }, step)) return 'disclosure changed or is no longer safe to toggle';
+      target = control;
+    }
+    if (step.at) {
+      options.position = await target.evaluate((el, [x, y]) => ({
+        x: Math.max(0, (el.clientWidth - 1) * x), y: Math.max(0, (el.clientHeight - 1) * y)
+      }), step.at);
+    }
+    if (cdp && mobile) await target.tap(options);
+    else await target.click(options);
+  }
+  else if (step.hover) await page.locator(step.hover).filter({ visible: true }).first().hover(options);
   else if (step.scroll !== undefined) await page.evaluate(y => window.scrollTo(0, y), step.scroll);
-  if (step.expect) await page.locator(step.expect).first().waitFor({ state: 'visible' });
-  if (step.minY) await page.waitForFunction(y => scrollY >= y, step.minY);
+  else if (cdp && step.repeat) {
+    for (let n = 0; n < step.repeat; n++) {
+      await gesture(page, cdp, step, mobile);
+      progress.inputs = n + 1;
+      await page.waitForTimeout(step.wheel ? 480 : 320);
+      const y = await page.evaluate(() => scrollY);
+      if (y < step.minY || y > step.maxY) continue;
+      if (!step.exposed || await exposed(page, step.exposed)) break;
+    }
+  } else if (cdp) await gesture(page, cdp, step, mobile);
+  if (step.expect) await page.locator(step.expect).filter({ visible: true }).first().waitFor({ state: 'visible' });
+  if (step.gone) await page.locator(step.gone).filter({ visible: true }).first().waitFor({ state: 'hidden' });
+  if (!step.repeat && step.minY) await page.waitForFunction(y => scrollY >= y, step.minY);
+  if (!step.repeat && step.maxY !== undefined) await page.waitForFunction(y => scrollY <= y, step.maxY);
   await page.waitForTimeout(step.waitMs ?? 600);
   if (discovered && (step.click || step.hover)) return checkControl(page, step);
 }
 
-export async function observe(browser, dir, plan, url, capture, sourceSkips = [], inspectInitial) {
+function exposed(page, selector) {
+  return page.locator(selector).evaluateAll(nodes => nodes.some(node => {
+    const r = node.getBoundingClientRect();
+    const x = (Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2;
+    const y = (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2;
+    return r.width && r.height && r.left < innerWidth && r.right > 0 && r.top < innerHeight && r.bottom > 0 &&
+      node.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+      node.contains(document.elementFromPoint(x, y));
+  }));
+}
+
+// A successful wait can be followed by an error screen or a reopened overlay.
+// Recheck the requested state at the end of the recording, without another wait.
+async function settledGaps(page, step, y) {
+  const gaps = [];
+  const rendered = selector => page.locator(selector).filter({ visible: true }).count();
+  if (step.expect && !await rendered(step.expect)) gaps.push('expected target disappeared');
+  if (step.gone && await rendered(step.gone)) gaps.push('hidden target reappeared');
+  if (y < step.minY || y > step.maxY) gaps.push('scroll position outside the requested range');
+  if (step.exposed && !await exposed(page, step.exposed)) gaps.push('target not exposed in viewport');
+  if (step.dismissed && await exposed(page, step.dismissed)) gaps.push('target still exposed after dismissal');
+  return gaps;
+}
+
+// Use the installed server. Never import code from a folder under review.
+export async function matchesServer(dir) {
+  const shipped = join(dir, 'serve.mjs');
+  const installed = await readFile(new URL('./serve.mjs', import.meta.url));
+  const info = await lstat(shipped).catch(() => null);
+  return !!info?.isFile() && info.size === installed.length && installed.equals(await readFile(shipped));
+}
+
+export async function observe(browser, dir, plan, url, capture, sourceSkips = [], inspectStep, inspectOnly = false) {
   const mode = capture ? 'source' : 'local';
   const result = { states: {}, errors: [], warnings: [], failed: [], gaps: [], views: {}, missing: [], excluded: [] };
+  if (!capture && !await matchesServer(dir)) {
+    result.gaps.push('The standalone server is missing or differs from this installation. Only the installed server was tested.');
+  }
+  const targets = {};
   // CSP can reject a tracker before Playwright dispatches a route. Preserve the
   // exclusion only when the source capture deliberately blocked that service too.
   const excluded = target => incidental(target) && sourceSkips.includes('incidental ' + target.origin);
@@ -94,6 +168,9 @@ export async function observe(browser, dir, plan, url, capture, sourceSkips = []
       viewport, isMobile: view === 'mobile', hasTouch: view === 'mobile',
       serviceWorkers: 'block', acceptDownloads: false
     });
+    if (plan.steps.some(step => step.textureVideo && (!step.view || step.view === view))) {
+      await context.addInitScript(observeTextures);
+    }
     const page = await context.newPage();
     page.setDefaultTimeout(plan.timeoutMs);
     const seen = new Set();
@@ -148,28 +225,78 @@ export async function observe(browser, dir, plan, url, capture, sourceSkips = []
       if (/^(security check|access denied|just a moment|verify you are human)/i.test(await page.title())) {
         throw new Error('Access check in ' + mode);
       }
-      await page.locator(plan.ready).first().waitFor({ state: 'visible' });
-      if (plan.hidden) await page.locator(plan.hidden).first().waitFor({ state: 'hidden' });
-      if (plan.discover) {
-        if (!await settle(page, plan, pending)) result.gaps.push(view + ' loading overlay still visible');
-        for (let retry = 0; await sparseScene(page); retry++) {
-          if (retry === 3) {
-            result.gaps.push(view + ' mostly single-color scene, check for a stalled intro');
-            break;
+      const cdp = plan.experience && !inspectOnly && await context.newCDPSession(page);
+      async function ready() {
+        // Full-screen fixed children can be visible while body has zero height.
+        const selector = plan.ready === 'body' && !await page.locator('body').isVisible()
+          ? 'body, body *' : plan.ready;
+        await page.locator(selector).filter({ visible: true }).first().waitFor({ state: 'visible' });
+        if (plan.hidden) await page.locator(plan.hidden).filter({ visible: true }).first().waitFor({ state: 'hidden' });
+        if (plan.discover) {
+          if (!await settle(page, plan, pending)) result.gaps.push(view + ' loading overlay still visible');
+          for (let retry = 0; await sparseScene(page); retry++) {
+            if (retry === 3) {
+              result.gaps.push(view + ' mostly single-color scene, check for a stalled intro');
+              break;
+            }
+            await page.waitForTimeout(1500);
           }
-          await page.waitForTimeout(1500);
-        }
-      } else await page.waitForTimeout(plan.settleMs);
+        } else await page.waitForTimeout(plan.settleMs);
+      }
+      let entrance;
+      if (cdp && plan.entranceMs) {
+        entrance = await traceInput(page, cdp, dir, mode + '-' + view + '-0', { waitMs: plan.entranceMs },
+          async () => { await Promise.all([ready(), page.waitForTimeout(plan.entranceMs)]); }, true);
+        if (entrance.gap) throw new Error('Could not reach initial state. ' + entrance.gap);
+      } else await ready();
       if (capture) {
         const signals = await page.evaluate(inspectView);
         result.views[view] = signals;
-        if (plan.discover) plan.steps.push(...chooseSteps(view, signals, plan.focus?.[view]));
+        if (plan.discover && !inspectOnly) plan.steps.push(...chooseSteps(view, signals, plan.focus?.[view], plan.experience));
       }
-      if (inspectInitial) await inspectInitial(page, view, result);
-      const steps = [{}, ...plan.steps.filter(s => !s.view || s.view === view)];
+      const steps = inspectOnly ? [{}] : [{}, ...plan.steps.filter(s => !s.view || s.view === view)];
+      const progress = {};
       for (const [index, step] of steps.entries()) {
         const id = view + '-' + index;
-        if (index) {
+        let trace;
+        if (step.dismissed && !await exposed(page, step.dismissed)) {
+          result.gaps.push(id + ' target not exposed before dismissal');
+        }
+        if (cdp) {
+          progress.inputs = 0;
+          const sample = !index && entrance ? entrance :
+            await traceInput(page, cdp, dir, mode + '-' + id, step,
+              () => exercise(page, step, plan.discover, cdp, view === 'mobile', progress));
+          trace = sample.trace;
+          if (step.repeat) trace.inputs = progress.inputs || 0;
+          if (sample.gap) result.gaps.push(id + ' ' + sample.gap);
+          if (step.during && !trace.frames.some(f => f.ms >= 0 && f.observed)) {
+            result.gaps.push(id + ' target never exposed during sampled action');
+          }
+          if (step.still && Math.max(trace.peak, trace.idle) >= .001) {
+            result.gaps.push(id + ' region not still during observation');
+          }
+          if (step.whileHeld) {
+            if (trace.frames.some(f => f.ms < 0 && f.heldState)) result.gaps.push(id + ' whileHeld already visible');
+            if (!trace.frames.some(f => f.pointer?.down && f.heldState)) result.gaps.push(id + ' whileHeld missing during press');
+            if (trace.frames.at(-1).heldState) result.gaps.push(id + ' whileHeld still visible after release');
+          }
+          if (step.motion && trace.peak < .001) result.gaps.push(id + ' no motion response in region');
+          if (trace.travel) {
+            const { axis, minimum, delta } = trace.travel;
+            if (delta === undefined) result.gaps.push(id + ' travel needs one rendered target before and after');
+            else if (delta / minimum < 1) {
+              result.gaps.push(id + ' travel on ' + axis + ' expected ' + minimum + 'px or farther, saw ' + delta.toFixed(1) + 'px');
+            }
+          }
+          if (step.video && trace.playingAtEnd < Number(step.video)) {
+            result.gaps.push(id + ' expected ' + Number(step.video) + ' advancing videos at the end, saw ' + trace.playingAtEnd);
+          }
+          if (step.textureVideo && !(trace.textures?.advancing >= Number(step.textureVideo))) {
+            result.gaps.push(id + ' expected ' + Number(step.textureVideo) + ' advancing video textures, saw ' +
+              (trace.textures?.advancing ?? 'unknown'));
+          }
+        } else if (index) {
           try {
             const gap = await exercise(page, step, plan.discover);
             if (gap) result.gaps.push(id + ' ' + gap);
@@ -178,7 +305,15 @@ export async function observe(browser, dir, plan, url, capture, sourceSkips = []
           }
         }
         const state = await measure(page, dir, mode + '-' + id, !index && (plan.motion || plan.discover));
+        if (index) {
+          const gaps = await settledGaps(page, step, state.y).catch(error =>
+            ['cannot check settled state ' + error.message.split('\n')[0].slice(0, 140)]);
+          for (const gap of gaps) result.gaps.push(id + ' ' + gap);
+        }
+        if (trace) state.trace = trace;
         result.states[id] = state;
+        if (capture && (plan.experience || inspectOnly)) targets[id] = (await page.evaluate(inspectView, true)).targets;
+        if (inspectStep) await inspectStep(page, view, result, index, index === steps.length - 1, state);
         if (state.solid) result.gaps.push(id + ' solid-color first frame');
         if (step.scroll && state.y === 0) result.gaps.push(id + ' scroll stayed at top');
         if (plan.motion && state.motionRatio < 0.0005) result.gaps.push(id + ' motion below threshold');
@@ -205,6 +340,7 @@ export async function observe(browser, dir, plan, url, capture, sourceSkips = []
       await Promise.allSettled([...pending]);
     }
   }
+  if (capture && (plan.experience || inspectOnly)) await writeFile(join(dir, 'TARGETS.json'), JSON.stringify(targets, null, 2) + '\n');
   return result;
 }
 
@@ -219,6 +355,7 @@ export async function assess(dir, manifest, source, local) {
     const diff = 'evidence/diff-' + id + '.png';
     const diffRatio = await compare(await readFile(join(dir, a.screen)), await readFile(join(dir, b.screen)), join(dir, diff));
     states.push({ id, source: a, local: b, diff, diffRatio });
+    issues.push(...responseIssues(id, a.trace, b.trace));
     if (!a.text && !a.images && !a.canvas.length) issues.push(id + ' no text, images or canvas');
     if (diffRatio > 0.02) issues.push(id + ' pixels differ by ' + (100 * diffRatio).toFixed(2) + '%');
     if (a.title !== b.title || Math.abs(a.y - b.y) > 32 || Math.abs(a.height - b.height) > 32 ||

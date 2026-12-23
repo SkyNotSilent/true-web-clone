@@ -11,16 +11,18 @@ function summary({ plan, assets, skipped }, { status, states, issues, source: ba
     let label = 'Initial';
     const selector = action?.click || action?.hover;
     const name = baseline.views?.[view]?.controls.find(c => c.selector === selector)?.label || selector;
-    if (action?.click) label = 'Click ' + name;
+    if (action?.click) label = (action.close ? 'Close ' : 'Click ') + name;
     else if (action?.hover) label = 'Hover ' + name;
-    else if (action) label = 'Scroll ' + local.y + ' px';
+    else if (action?.scroll !== undefined) label = 'Scroll ' + local.y + ' px';
+    else if (action) label = local.trace?.action || 'Wait';
     return { view, label, source: source.screen, local: local.screen, diff, diffRatio,
       fonts: local.fonts, canvases: local.canvas.length, y: local.y };
   });
   const untested = Object.entries(baseline.views || {}).flatMap(([view, info]) => info.controls
     .filter(c => c.kind !== 'hover' && !plan.steps.some(s => (!s.view || s.view === view) && s.click === c.selector))
     .map(c => view + ' · ' + (c.label || c.selector)));
-  return { host: new URL(plan.url).host, prefix, status, frames, issues, skipped, untested, count: assets.length };
+  return { host: new URL(plan.url).host, prefix, status, frames, issues, skipped, untested,
+    experience: Boolean(plan.experience), count: assets.length };
 }
 
 async function render(cases) {

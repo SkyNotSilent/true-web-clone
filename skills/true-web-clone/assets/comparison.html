@@ -59,7 +59,7 @@ section{gap:12px}.group{gap:6px}button,select{font-size:13px;padding:8px}#sites 
   <div class="screens" id="screens"></div>
   <footer>
     <output id="score"></output><span id="metrics"></span>
-    <div class="group"><a id="verify">Verification</a> / <a id="assets">Assets</a></div>
+    <div class="group"><a id="timeline" hidden>Interaction replay →</a><a id="verify">Verification</a> / <a id="assets">Assets</a></div>
   </footer>
   <details id="notes"><summary id="summary"></summary>
     <ul id="issues"></ul>
@@ -110,6 +110,8 @@ function render() {
   el('score').textContent = (frame.diffRatio * 100).toFixed(3) + '% changed pixels';
   el('metrics').textContent = [current.count + ' files', frame.fonts + ' fonts', frame.canvases + ' canvases', 'y ' + frame.y].join('   /   ');
   el('verify').href = current.prefix + 'VERIFY.json';
+  el('timeline').hidden = !current.experience;
+  el('timeline').href = current.prefix + 'experience.html';
   el('assets').href = current.prefix + 'ASSETS.json';
   el('summary').textContent = current.issues.length + ' issues · ' + current.skipped.length + ' exclusions · ' +
     current.untested.length + ' untested controls · Method';

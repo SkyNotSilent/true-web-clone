@@ -23,12 +23,17 @@ for folder, patterns in {
 
 files = {'true-web-clone/' + p.relative_to(skill).as_posix(): p.read_bytes() for p in inputs}
 files['true-web-clone/LICENSE'] = (root / 'LICENSE').read_bytes()
+studio = root / 'docs' / 'demo' / 'studio.js'
+editor = files['true-web-clone/assets/studio.js']
 if not options.check:
     target.parent.mkdir(exist_ok=True)
+    studio.write_bytes(editor)
     with ZipFile(target, 'w') as archive:
         for name, data in files.items():
             archive.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)
 with ZipFile(target) as archive:
     if archive.namelist() != list(files) or any(archive.read(name) != data for name, data in files.items()):
         raise SystemExit('Skill archive differs from source. Run python3 tests/package.py')
+if not studio.exists() or studio.read_bytes() != editor:
+    raise SystemExit('Demo editor differs from the skill. Run python3 tests/package.py')
 print(hashlib.sha256(target.read_bytes()).hexdigest(), target.name, len(files), 'files')

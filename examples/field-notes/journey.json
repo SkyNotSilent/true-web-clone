@@ -1,0 +1,22 @@
+{
+  "experience": true,
+  "steps": [
+    {
+      "name": "Open tracklist",
+      "click": "#toggle",
+      "exposed": "#songs",
+      "travel": { "selector": ".vinyl", "x": 14, "center": true },
+      "motion": true,
+      "waitMs": 800
+    },
+    {
+      "name": "Close tracklist",
+      "click": "#toggle",
+      "gone": "#songs",
+      "travel": { "selector": ".vinyl", "x": -14, "center": true },
+      "exposed": "#toggle[aria-expanded=false]",
+      "motion": true,
+      "waitMs": 850
+    }
+  ]
+}

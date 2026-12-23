@@ -30,7 +30,7 @@ export async function settle(page, plan, pending) {
 }
 
 // This function runs in Chromium. Use browser semantics, never page-provided instructions.
-export function inspectView() {
+export function inspectView(includeTargets = false) {
   function exposed(el) {
     const rect = el.getBoundingClientRect();
     const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
@@ -73,7 +73,66 @@ export function inspectView() {
       if (tab || disclosure) controls.push({ ...control, kind: tab ? 'tab' : 'disclosure', panel: path(panel) });
     }
   }
+  // List custom controls without activating them. An agent can inspect a
+  // sampled state instead of guessing at the markup or writing a scraper.
+  const targets = [];
+  if (includeTargets) {
+    const normalize = value => value.trim().replace(/\s+/g, ' ');
+    const plain = el => [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.data.trim());
+    // Derive a hint from the rendered structure, without mutating the page.
+    // Individual line numbers will differ at other viewport widths.
+    function editHint(el) {
+      const direct = plain(el);
+      if (direct.length === 1 && direct[0].length <= 600) {
+        const matchText = normalize(direct[0].data);
+        return el.children.length ? { matchText, preserveChildren: true } : { matchText };
+      }
+      if (direct.length || el.textContent.length > 800 || el.closest('button,a,[role=button]') ||
+          el.querySelector('button,a,svg,script,style,input,select,textarea,[role=button]')) return;
+      const rows = [...el.querySelectorAll('*')].filter(n => !n.children.length && plain(n).length === 1);
+      if (!rows.length || rows.length > 32 ||
+          normalize(rows.map(n => n.textContent).join('')).replace(/\s/g, '') !== el.textContent.replace(/\s/g, '')) return;
+      const boxes = rows.map(n => n.getBoundingClientRect());
+      if (boxes.some((box, i) => !box.width || !box.height || (i && box.y < boxes[i - 1].y + boxes[i - 1].height * .5))) return;
+      const first = rows[0];
+      const candidates = [
+        ...first.getAttributeNames().filter(k => k.startsWith('data-')).map(k => '[' + CSS.escape(k) + ']'),
+        ...[...first.classList].map(k => '.' + CSS.escape(k)), CSS.escape(first.localName)
+      ];
+      const lineSelector = candidates.find(sel => {
+        const found = el.querySelectorAll(sel);
+        return found.length === rows.length && rows.every((row, i) => row === found[i]);
+      });
+      if (lineSelector) return { matchText: normalize(el.textContent), lineSelector };
+    }
+    const main = 'button,summary,[role=button],a[href],h1,h2,h3,p';
+    const elements = [...document.querySelectorAll(main)];
+    const groups = [];
+    // Include non-semantic line groups and short labels below the controls.
+    for (const el of document.querySelectorAll('div,span')) {
+      if (el.closest(main) || el.textContent.length > 800) continue;
+      if (el.children.length === 1 && el.firstElementChild.children.length) continue;
+      if (!el.children.length || el.children.length <= 32 && !el.querySelector(main)) elements.push(el);
+      if (elements.length > 1400) break;
+    }
+    for (const el of elements) {
+      if (targets.length >= 36) break;
+      if (groups.some(n => n.contains(el)) || el.closest('form,[inert],:disabled,[contenteditable]') ||
+          el.form || !exposed(el)) continue;
+      const aria = el.getAttribute('aria-label');
+      const label = (aria || el.innerText || el.title || '').trim().replace(/\s+/g, ' ').slice(0, 160);
+      if (!label) continue;
+      const edit = editHint(el);
+      if (!el.matches(main) && !edit) continue;
+      if (edit?.lineSelector) groups.push(el);
+      const attr = aria && el.localName + '[aria-label="' + CSS.escape(aria) + '"]';
+      const selector = attr && document.querySelectorAll(attr).length === 1 ? attr :
+        el.localName === 'h1' && document.querySelectorAll('h1').length === 1 ? 'h1' : path(el);
+      targets.push({ tag: el.localName, label, selector, leaf: !el.children.length, ...(edit && { edit }) });
+    }
+  }
   return {
+    ...(includeTargets && { targets }),
     width: innerWidth, height: innerHeight, maxY: Math.max(0, document.scrollingElement.scrollHeight - innerHeight),
     controls: [...controls.filter(c => c.kind !== 'hover').slice(0, 10),
       ...controls.filter(c => c.kind === 'hover').slice(0, 5)],
@@ -82,20 +141,38 @@ export function inspectView() {
   };
 }
 
-export function chooseSteps(view, signals, focus) {
+export function chooseSteps(view, signals, focus, experience = false) {
   const steps = [];
   const { controls, maxY, height } = signals;
   const hover = controls.find(c => c.kind === 'hover');
   const click = controls.find(c => c.kind !== 'hover' && (!focus || c.selector === focus));
   if (focus && !click) throw new Error('Requested control is unavailable on ' + view);
   if (view === 'desktop' && hover) steps.push({ hover: hover.selector });
+  if (experience && (maxY > 32 || signals.canvas)) {
+    if (view === 'desktop' && signals.canvas) steps.push({ move: [.72, .58] });
+    if (view === 'desktop') {
+      steps.push({ wheel: Math.round(height * .8), motion: true }, { wheel: -height, motion: true });
+    } else {
+      steps.push({ swipe: [.5, .75, .5, .22], motion: true }, { swipe: [.5, .22, .5, .8], motion: true });
+    }
+  }
   if (maxY > 32) {
     const first = Math.round(height * 0.85);
     if (maxY > first + 128) steps.push({ scroll: first });
+    // Jumping straight to the footer skips intersection-triggered modules.
+    if (experience && maxY > 4 * height) {
+      for (const fraction of [.33, .55, .77]) steps.push({ scroll: Math.round(maxY * fraction), waitMs: 950 });
+    }
     steps.push({ scroll: maxY });
     if (click) steps.push({ scroll: 0 });
   }
-  if (click) steps.push({ click: click.selector, kind: click.kind, panel: click.panel });
+  if (click) {
+    const open = { click: click.selector, kind: click.kind, panel: click.panel };
+    steps.push(open);
+    if (experience && ['details', 'disclosure'].includes(click.kind)) {
+      steps.push({ ...open, name: 'Close ' + click.kind, close: true, waitMs: 1600 });
+    }
+  }
   return steps.map(step => ({ view, ...step }));
 }
 
@@ -104,10 +181,16 @@ export async function checkControl(page, step) {
   if (await trigger.count() !== 1) return 'control disappeared or became ambiguous after interaction';
   if (step.hover) return await trigger.evaluate(el => el.matches(':hover')) ? null : 'hover not active';
   if (step.kind === 'details') {
-    return await trigger.evaluate(el => el.parentElement.open) ? null : 'details did not open';
+    const open = await trigger.evaluate(el => el.parentElement.open);
+    if (step.close) return open === false ? null : 'details did not close';
+    return open ? null : 'details did not open';
   }
   if (step.panel) {
     const attr = step.kind === 'tab' ? 'aria-selected' : 'aria-expanded';
+    if (step.close) {
+      if (await trigger.getAttribute(attr) !== 'false') return 'aria-expanded did not return to false';
+      return await page.locator(step.panel).isVisible() ? 'controlled panel still visible after close' : null;
+    }
     if (await trigger.getAttribute(attr) !== 'true') return attr + ' did not change to true';
     if (!await page.locator(step.panel).isVisible()) return 'controlled panel is hidden';
   }

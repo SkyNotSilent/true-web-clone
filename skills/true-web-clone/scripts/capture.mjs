@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import { BlockList, isIP } from 'node:net';
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { incidental } from './serve.mjs';
 
@@ -19,7 +19,8 @@ for (const [network, bits] of [
 export async function assetAllowed(url, type, resolve = lookup, source) {
   if (url.protocol !== 'https:' || url.port || !url.hostname.includes('.') || isIP(url.hostname) ||
       /\.(?:local|internal|localhost|invalid|home\.arpa)\.?$/i.test(url.hostname)) return false;
-  if (!['image', 'font', 'media', 'stylesheet', 'script'].includes(type) &&
+  const icon = type === 'other' && /\.(?:ico|svg|png|webp)$/i.test(url.pathname);
+  if (!icon && !['image', 'font', 'media', 'stylesheet', 'script'].includes(type) &&
       !(['fetch', 'xhr'].includes(type) && /\.(?:js|mjs|json|wasm|glb|gltf|riv|sog|buf|bin|ktx2?|basis|hdr|exr|avif|webp|jpe?g|png|svg|woff2?|mp4|webm)$/i.test(url.pathname))) return false;
   const addresses = await resolve(url.hostname, { all: true }).catch(() => []);
   // Some system DNS proxies map every name, including the requested site, into 198.18/15.
@@ -67,6 +68,46 @@ function assetPath(url) {
   return 'assets/' + createHash('sha256').update(url).digest('hex').slice(0, 20) + '-' + name;
 }
 
+// A dynamic grid may activate different previews on each visit. Only accept
+// literal JSON values in a family already seen playing on the page. Neither
+// link crawling nor generation of URLs from IDs is necessary.
+export function declaredClips(html, assets) {
+  const family = url => url.origin + '/' + basename(url.pathname);
+  const seen = new Set(), counts = new Map(), add = new Set();
+  for (const asset of assets) {
+    if (!/^video\//i.test(asset.type) || seen.has(asset.url)) continue;
+    const url = new URL(asset.url);
+    if (url.search || url.hash) continue;
+    seen.add(asset.url);
+    const key = family(url);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  if (![...counts.values()].some(n => n >= 2)) return [];
+  for (const match of html.matchAll(/<script\b[^>]*\stype=["']application\/json["'][^>]*>([\s\S]*?)<\/script\s*>/gi)) {
+    let value;
+    try { value = JSON.parse(match[1]); } catch { continue; }
+    const queue = [value];
+    for (let i = 0; i < queue.length && i < 100000; i++) {
+      const item = queue[i];
+      if (item && typeof item === 'object') {
+        for (const child of Object.values(item)) {
+          if (queue.length >= 100000) break;
+          queue.push(child);
+        }
+      }
+      if (typeof item !== 'string' || item.length > 2048) continue;
+      // The player keeps a numeric start/end fragment. HTTP never sends it.
+      const file = item.replace(/#t=\d+(?:\.\d+)?(?:,\d+(?:\.\d+)?)?$/, '');
+      if (seen.has(file) || !/^https:\/\/[^?#\\]+\.(mp4|webm)$/i.test(file) || !URL.canParse(file)) continue;
+      const url = new URL(file);
+      if (url.username || url.password || url.port || url.href !== file || !(counts.get(family(url)) >= 2)) continue;
+      add.add(url.href);
+      if (add.size >= 64) return [...add];
+    }
+  }
+  return [...add];
+}
+
 export function recorder(dir, plan, { maxFiles = 1500 } = {}) {
   const entries = new Map();
   let total = 0;
@@ -80,6 +121,7 @@ export function recorder(dir, plan, { maxFiles = 1500 } = {}) {
   const failed = new Set();
   const attempted = new Set();
   const recovered = [];
+  const extraClips = [];
   const withSlot = limitConnections(8);
 
   async function store(url, type, body) {
@@ -159,7 +201,7 @@ export function recorder(dir, plan, { maxFiles = 1500 } = {}) {
         if (url.origin !== home || url.pathname !== path || incidental(url)) return;
         let response;
         try {
-          response = await context.request.get(url.href, { maxRedirects: 0, timeout: 10000 });
+          response = await context.request.get(url.href, { headers: { cookie: '' }, maxRedirects: 0, timeout: 10000 });
           const type = response.headers()['content-type'] || '';
           if (response.status() !== 200 || !/^(image\/|font\/|model\/|application\/octet-stream)/i.test(type)) return;
           if (await store(url, type, await response.body())) recovered.push(url.href);
@@ -175,8 +217,42 @@ export function recorder(dir, plan, { maxFiles = 1500 } = {}) {
     return recovered.length > 0;
   }
 
+  async function completeClips(browser) {
+    if (!plan.declaredMedia || [...failed].some(f => /^(401|403|429) /.test(f))) return;
+    const candidates = declaredClips(await readFile(join(dir, 'index.html'), 'utf8'), entries.values());
+    if (!candidates.length) return;
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    try {
+      for (const href of candidates) {
+        if (entries.size >= maxFiles || total >= maxBytes) break;
+        const url = new URL(href);
+        if (attempted.has(href) || incidental(url) || !await assetAllowed(url, 'media', resolveHost, plan.url)) continue;
+        attempted.add(href);
+        let response;
+        try {
+          response = await context.request.get(href, { headers: { cookie: '' }, maxRedirects: 0, timeout: 12000 });
+          const type = response.headers()['content-type'] || '';
+          if (response.status() !== 200 || !/^video\/(mp4|webm)\b/i.test(type)) {
+            failed.add(response.status() + ' additional video ' + href);
+            if ([401, 403, 429].includes(response.status())) break;
+            continue;
+          }
+          if (!await store(url, type, await response.body())) {
+            skipped.add('budget ' + url.origin);
+            break;
+          }
+          extraClips.push(href);
+        } catch {
+          failed.add('unresolved additional video ' + href);
+        } finally {
+          await response?.dispose();
+        }
+      }
+    } finally { await context.close(); }
+  }
+
   return {
-    handle, recover,
-    manifest: () => ({ plan, assets: [...entries.values()], bytes: total, recovered, failed: [...failed], skipped: [...skipped] })
+    handle, recover, completeClips,
+    manifest: () => ({ plan, assets: [...entries.values()], bytes: total, recovered, extraClips, failed: [...failed], skipped: [...skipped] })
   };
 }

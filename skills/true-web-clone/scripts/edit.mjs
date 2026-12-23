@@ -2,16 +2,32 @@
 import { copyFile, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from 'playwright';
+import { PNG } from 'pngjs';
 import { serve } from './serve.mjs';
+import { inspectView } from './discover.mjs';
 import { observe } from './check.mjs';
+import { launch, responseIssues, timeline, validRegion } from './experience.mjs';
 
 const usage = 'node edit.mjs CAPTURE edits.json --out NEW_DIR | --studio CAPTURE | --verify VARIANT';
 const read = async file => JSON.parse(await readFile(file, 'utf8'));
 const save = (file, value) => writeFile(file, JSON.stringify(value, null, 2) + '\n');
 const colors = new Set(['color', 'background-color', 'border-color']);
 const lengths = new Set(['font-size', 'border-radius', 'letter-spacing']);
-const allowed = new Set(['selector', 'text', 'style', 'image']);
+const allowed = new Set(['selector', 'text', 'style', 'image', 'visibleOnly', 'after', 'matchText', 'timing',
+  'differenceBackdrop', 'preserveChildren', 'lineSelector', 'fitLines', 'keepColorOut']);
+const rgb = hex => hex.slice(1).match(/../g).map(v => parseInt(v, 16));
+const hex = channels => '#' + channels.map(n => n.toString(16).padStart(2, '0')).join('');
+
+// Difference compositing uses abs(backdrop - ink) in each channel. Only
+// compensate if the author supplied a verified, stable backdrop.
+function differenceFill(backdrop, target) {
+  const bg = rgb(backdrop);
+  return hex(rgb(target).map((v, i) => {
+    if (bg[i] >= v) return bg[i] - v;
+    if (bg[i] + v <= 255) return bg[i] + v;
+    throw new Error('Requested color is unreachable on this difference backdrop');
+  }));
+}
 
 function validate(rules) {
   if (!Array.isArray(rules) || !rules.length || rules.length > 100) throw new Error('Supply 1–100 changes');
@@ -22,8 +38,30 @@ function validate(rules) {
       throw new Error('Each change needs a unique selector and supported fields');
     }
     selectors.add(rule.selector);
+    if (rule.visibleOnly !== undefined && typeof rule.visibleOnly !== 'boolean') throw new Error('visibleOnly must be boolean');
+    const validStep = n => Number.isSafeInteger(n) && n >= 0;
+    const schedule = value => validStep(value) || (Array.isArray(value) && value.length > 0 && value.length <= 64 &&
+      value.every(validStep) && new Set(value).size === value.length);
+    if (rule.after !== undefined && !schedule(rule.after) &&
+        !(rule.after && Object.keys(rule.after).length === 2 && schedule(rule.after.desktop) && schedule(rule.after.mobile))) {
+      throw new Error('after needs step indexes or a desktop and mobile pair');
+    }
+    if (rule.timing !== undefined && rule.timing !== 'before') throw new Error('Unsupported edit timing');
+    if (rule.matchText !== undefined && (typeof rule.matchText !== 'string' || !rule.matchText.trim() ||
+        rule.matchText.length > 10000)) throw new Error('Use a nonempty matchText');
     if (rule.text !== undefined && (typeof rule.text !== 'string' || rule.text.length > 10000)) {
       throw new Error('Use plain text up to 10000 characters');
+    }
+    if ((rule.preserveChildren !== undefined && typeof rule.preserveChildren !== 'boolean') ||
+        (rule.preserveChildren && !rule.text?.trim())) {
+      throw new Error('preserveChildren must be boolean and needs a nonempty text label when enabled');
+    }
+    if (rule.lineSelector !== undefined && (typeof rule.lineSelector !== 'string' || !rule.lineSelector.trim() ||
+        rule.lineSelector.length > 1024 || !rule.text?.trim() || rule.preserveChildren || rule.timing)) {
+      throw new Error('Use lineSelector with a text replacement after animation setup, without preserveChildren');
+    }
+    if (rule.fitLines !== undefined && (typeof rule.fitLines !== 'boolean' || !rule.lineSelector)) {
+      throw new Error('fitLines needs a boolean and a lineSelector');
     }
     if (rule.image !== undefined && (typeof rule.image !== 'string' || rule.image !== basename(rule.image) ||
         !/^[\w.-]+\.(png|webp|jpe?g)$/i.test(rule.image) || rule.text !== undefined)) {
@@ -42,6 +80,16 @@ function validate(rules) {
         (key === 'font-weight' && /^[1-9]00$/.test(value))
       );
       if (!valid) throw new Error('Unsupported style ' + key + '. Check references/editing.md');
+    }
+    if (rule.differenceBackdrop !== undefined) {
+      if (typeof rule.differenceBackdrop !== 'string' || !/^#[a-f0-9]{6}$/i.test(rule.differenceBackdrop) ||
+          !rule.style?.color) throw new Error('A difference backdrop needs hex values for the backdrop and text color');
+      rule.fill = differenceFill(rule.differenceBackdrop, rule.style.color);
+    }
+    const area = rule.keepColorOut;
+    if (area !== undefined && (!rule.style?.color || !(validRegion(area) || (area && Object.keys(area).length === 2 &&
+        validRegion(area.desktop) && validRegion(area.mobile))))) {
+      throw new Error('keepColorOut needs style.color and a viewport region or desktop and mobile regions');
     }
   }
 }
@@ -110,19 +158,123 @@ async function variant(input, file, dest) {
   manifest.plan.edited = true;
   await save(join(dir, 'CHANGES.json'), rules);
   await save(join(dir, 'ASSETS.json'), manifest);
+  if (manifest.plan.experience) {
+    // Preserve the preview as it actually behaved before editing, including
+    // failures. A variant can subsequently be verified without its parent.
+    const baseline = await read(await contained(root, 'VERIFY.json'));
+    const states = {};
+    for (const [id, state] of Object.entries(baseline.local?.states || {})) {
+      if (!state.trace) continue;
+      states[id] = { trace: state.trace };
+      for (const frame of state.trace.frames) {
+        if (!/^evidence\/local-(desktop|mobile)-\d+-t\d+\.png$/.test(frame.file)) throw new Error('Invalid trace path');
+        const target = frame.file.replace('/local-', '/before-');
+        await copyFile(await contained(root, frame.file), join(dir, target));
+        frame.file = target;
+      }
+    }
+    await save(join(dir, 'evidence/before.json'), { states, status: baseline.status });
+  }
   await copyFile(new URL('./serve.mjs', import.meta.url), join(dir, 'serve.mjs'));
   return dir;
 }
 
-function checkChanges(rules) {
-  const errors = [];
+function checkChanges({ rules, index, final, view }) {
+  const errors = [], ink = [], lines = [], early = [];
+  const normalize = text => text.trim().replace(/\s+/g, ' ');
+  // A passive caption can sit in front of an interactive canvas while
+  // intentionally passing every input through. Test its layer synchronously
+  // after capture. Never dispatch an event or change an actionable control.
+  function exposedText(el, x, y) {
+    if (el.contains(document.elementFromPoint(x, y))) return true;
+    const controls = 'button,a,input,select,textarea,summary,[role=button],[role=link],[tabindex],[contenteditable]';
+    if (getComputedStyle(el).pointerEvents !== 'none' || !el.textContent.trim() ||
+        el.closest(controls) || el.querySelector(controls)) return false;
+    const saved = el.getAttribute('style');
+    try {
+      el.style.setProperty('pointer-events', 'auto', 'important');
+      return el.contains(document.elementFromPoint(x, y));
+    } finally {
+      if (saved === null) el.removeAttribute('style');
+      else el.setAttribute('style', saved);
+    }
+  }
+  function label(el) {
+    const parts = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.data.trim());
+    return parts.length === 1 ? parts[0] : null;
+  }
   for (const rule of rules) {
-    const els = document.querySelectorAll(rule.selector);
+    const scheduled = [rule.after?.[view] ?? rule.after ?? 0].flat();
+    if (final) for (const n of scheduled) {
+      if (n > index) errors.push(rule.selector + ' step ' + n + ' was never reached');
+    }
+    if (!scheduled.includes(index)) continue;
+    let els = [...document.querySelectorAll(rule.selector)];
+    const visible = el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    if (rule.visibleOnly) els = els.filter(visible);
+    // A word splitter commonly leaves the full phrase as the accessible
+    // name. Suggest a pre-split edit only. Verify the raw HTML before use.
+    if (!window.__next_f && rule.matchText && rule.text && !rule.timing && !rule.lineSelector && !rule.preserveChildren) {
+      const old = normalize(rule.matchText);
+      const original = els.filter(n => normalize(n.getAttribute('aria-label') || '') === old &&
+        normalize(n.textContent) === old);
+      const n = original[0];
+      const protectedNodes = 'a,button,form,input,textarea,select,[role=button],[contenteditable],script,style,svg';
+      if (original.length === 1 && n.children.length >= 2 && !n.closest(protectedNodes) &&
+          !n.querySelector(protectedNodes) && [...n.children].every(c => c.getAttribute('aria-hidden') === 'true')) {
+        early.push({ selector: rule.selector, matchText: rule.matchText, timing: 'before' });
+      }
+    }
+    if (rule.matchText) els = els.filter(n => {
+      const values = rule.preserveChildren ? [label(n)?.data ?? ''] : [n.textContent, n.innerText || ''];
+      return values.some(value => normalize(value) === normalize(rule.text ?? rule.matchText));
+    });
     const el = els[0];
     const fail = reason => errors.push(rule.selector + ' ' + reason);
     if (els.length !== 1) { fail('matched ' + els.length + ' elements'); continue; }
-    if (!el.checkVisibility({ opacityProperty: true })) fail('is not visible');
-    if (rule.text !== undefined && (el.children.length || el.textContent !== rule.text)) fail('text not applied');
+    if (rule.text && rule.matchText && normalize(rule.text) !== normalize(rule.matchText) &&
+        normalize(el.getAttribute('aria-label') || '') === normalize(rule.matchText)) {
+      fail('accessible label still contains the original text');
+    }
+    if (!visible(el)) fail('is not visible');
+    if (index > 0) {
+      const r = el.getBoundingClientRect();
+      const x = (Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2;
+      const y = (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2;
+      if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth ||
+          !exposedText(el, x, y)) fail('is not exposed after step ' + index);
+    }
+    const target = rule.preserveChildren ? label(el) : el;
+    if (!target) { fail('expected one direct text node'); continue; }
+    if (rule.lineSelector) {
+      const slots = [...el.querySelectorAll(rule.lineSelector)];
+      const rows = rule.fitLines ? slots.filter(n => n.textContent.trim()) : slots;
+      const value = normalize(rule.text);
+      const texts = rows.map(n => n.textContent);
+      if (!rows.length || slots.some((n, i) => n.children.length || (i < rows.length && rows[i] !== n)) ||
+          rows.some(n => !label(n) || !visible(n)) ||
+          ![texts.join(''), texts.join(' ')].some(v => normalize(v) === value)) fail('lines not applied');
+      const boxes = rows.map(n => {
+        const r = document.createRange();
+        r.selectNodeContents(n);
+        const rect = r.getBoundingClientRect();
+        if (rule.fitLines && ([...r.getClientRects()].some(b => Math.abs(b.top - rect.top) > 2) ||
+            rect.width > n.clientWidth + 2)) fail('text wraps or overflows within an animated line');
+        return { width: rect.width, height: rect.height, size: getComputedStyle(n).fontSize };
+      });
+      const size = rule.style?.['font-size'];
+      if (size?.endsWith('px') && boxes.some(b => Math.abs(parseFloat(b.size) - parseFloat(size)) > .25)) {
+        fail('lines did not inherit font size');
+      }
+      if (boxes.some(b => b.width > el.getBoundingClientRect().width + 2)) fail('lines overflow the target');
+      lines.push({ selector: rule.selector, count: rows.length, slots: slots.length, boxes });
+    } else if (rule.preserveChildren) {
+      if (target.data.trim() !== rule.text.trim()) fail('direct label not applied');
+    } else if (rule.text !== undefined) {
+      const split = rule.timing === 'before' && [el.textContent, el.innerText || ''].some(str =>
+        normalize(str) === normalize(rule.text));
+      if (!split && (el.children.length || el.textContent !== rule.text)) fail('text not applied');
+    }
     if (rule.src && (el.tagName !== 'IMG' || !el.naturalWidth || new URL(el.currentSrc).pathname !== rule.src)) {
       fail('replacement image not loaded');
     }
@@ -130,26 +282,140 @@ function checkChanges(rules) {
       const expected = document.createElement('div').style;
       expected.setProperty(key, value);
       if (el.style.getPropertyValue(key) !== expected.getPropertyValue(key)) fail('style mismatch for ' + key);
+      if (key !== 'color') continue;
+      if (!el.textContent.trim()) {
+        if (rule.keepColorOut) fail('keepColorOut requires a text target');
+        continue;
+      }
+      const effects = [];
+      for (let node = el; node; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (style.mixBlendMode !== 'normal') effects.push(style.mixBlendMode);
+        if (style.opacity !== '1') effects.push('opacity ' + style.opacity);
+        if (style.filter !== 'none') effects.push(style.filter);
+      }
+      if (rule.fill && (effects.length !== 1 || effects[0] !== 'difference')) fail('expected one difference blend');
+      const range = document.createRange();
+      range.selectNodeContents(target);
+      const r = range.getBoundingClientRect();
+      ink.push({ selector: rule.selector, requested: value, computed: getComputedStyle(el).color, effects,
+        keepColorOut: rule.keepColorOut?.[view] ?? rule.keepColorOut,
+        box: [r.left / innerWidth, r.top / innerHeight, r.right / innerWidth, r.bottom / innerHeight] });
     }
   }
-  return errors;
+  return { errors, ink, lines, early };
+}
+
+// Relative luminance for sRGB. A dominant screenshot color is only a hint
+// about the backdrop behind glyphs, especially on a moving page.
+function luminance(channels) {
+  const [r, g, b] = channels.map(n => n / 255).map(s =>
+    s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4);
+  return .2126 * r + .7152 * g + .0722 * b;
+}
+
+function checkInk(png, probe, errors) {
+  const [r, g, b] = rgb(probe.requested);
+  const { width, height, data } = png;
+  const [left, top, right, bottom] = probe.box.map((v, i) =>
+    Math.round(Math.min(1, Math.max(0, v)) * (i % 2 ? height : width)));
+  probe.matchingPixels = 0;
+  const counts = [0, 1, 2].map(() => new Uint32Array(256));
+  const matches = i => Math.max(Math.abs(data[i] - r), Math.abs(data[i + 1] - g), Math.abs(data[i + 2] - b)) <= 24;
+  for (let y = top; y < bottom; y++) {
+    for (let x = left; x < right; x++) {
+      const i = 4 * (y * width + x);
+      for (let c = 0; c < 3; c++) counts[c][data[i + c]]++;
+      if (matches(i)) probe.matchingPixels++;
+    }
+  }
+  // A color present in most of the box must be the median on every channel.
+  // Require the same RGB triple to occur together before reporting contrast.
+  const area = (right - left) * (bottom - top);
+  if (area > 0) {
+    const median = counts.map(channel => {
+      let sum = 0;
+      return channel.findIndex(n => (sum += n) >= area / 2);
+    });
+    if (probe.effects.includes('difference') && probe.matchingPixels < 3) probe.backgroundHint = hex(median);
+    let flat = 0;
+    for (let y = top; y < bottom; y++) {
+      for (let i = 4 * (y * width + left); i < 4 * (y * width + right); i += 4) {
+        if (data[i] === median[0] && data[i + 1] === median[1] && data[i + 2] === median[2]) flat++;
+      }
+    }
+    if (flat > area / 2 && probe.matchingPixels >= 3) {
+      const a = luminance(median), b = luminance(rgb(probe.requested));
+      probe.flatColor = hex(median);
+      probe.estimatedContrast = Number(((Math.max(a, b) + .05) / (Math.min(a, b) + .05)).toFixed(2));
+    }
+  }
+  if (probe.matchingPixels < 3) errors.push(probe.selector + ' could not confirm painted text color ' + probe.requested);
+  if (probe.keepColorOut) {
+    if (!validRegion(probe.keepColorOut)) throw new Error('Invalid keepColorOut region in saved changes');
+    const [x, y, w, h] = probe.keepColorOut;
+    const l = Math.round(x * width), t = Math.round(y * height);
+    const endX = Math.round((x + w) * width), endY = Math.round((y + h) * height);
+    probe.protectedPixels = 0;
+    if ((endX - l) * (endY - t) < 3) errors.push(probe.selector + ' protected region too small to check');
+    for (let row = t; row < endY; row++) {
+      for (let col = l; col < endX; col++) {
+        if (matches(4 * (row * width + col))) probe.protectedPixels++;
+      }
+    }
+    if (probe.protectedPixels >= 3) errors.push(probe.selector + ' found ' + probe.requested + ' in protected region');
+  }
 }
 
 async function verify(dir) {
   const { plan, skipped } = await read(join(dir, 'ASSETS.json'));
   if (!plan.edited) throw new Error('Expected an edited variant');
   const changes = await read(join(dir, 'CHANGES.json'));
-  const browser = await chromium.launch();
+  const browser = await launch(plan);
   let preview;
   try {
     preview = await serve(dir);
-    const check = async (page, view, result) => {
-      const errors = await page.evaluate(checkChanges, changes);
-      result.gaps.push(...errors.map(e => view + ' ' + e));
+    const suggestions = [], advice = [];
+    const check = async (page, view, result, index, final, state) => {
+      const { errors, ink, lines, early } = await page.evaluate(checkChanges, { rules: changes, index, final, view });
+      if (lines.length) state.lines = lines;
+      if (ink.length) {
+        const image = PNG.sync.read(await readFile(join(dir, state.screen)));
+        state.ink = ink;
+        for (const probe of ink) {
+          checkInk(image, probe, errors);
+          if (probe.estimatedContrast < 3) {
+            advice.push(view + '-' + index + ' ' + probe.selector + ' may be hard to read against ' +
+              probe.flatColor + ' (estimated contrast ' + probe.estimatedContrast + ':1). Check the actual text.');
+          }
+        }
+      }
+      result.gaps.push(...errors.map(e => view + '-' + index + ' ' + e));
+      if (errors.length && suggestions.length < 8) {
+        const { targets } = await page.evaluate(inspectView, true);
+        const split = early.map(({ selector, ...edit }) => ({ selector, edit }));
+        for (const { edit, selector } of [...split, ...targets]) {
+          if (!edit?.lineSelector && !edit?.preserveChildren && !edit?.timing) continue;
+          if (suggestions.some(s => s.selector === selector && s.matchText === edit.matchText)) continue;
+          suggestions.push({ view, index, selector, ...edit });
+          if (suggestions.length === 8) break;
+        }
+      }
     };
     const local = await observe(browser, dir, plan, preview.url, null, skipped, check);
     const issues = [...new Set([...local.gaps, ...local.failed, ...local.errors])];
-    return { status: issues.length ? 'REVIEW' : 'PASS', issues, changes, local };
+    let originalStatus;
+    if (plan.experience) {
+      const before = await read(join(dir, 'evidence/before.json'));
+      originalStatus = before.status;
+      for (const [id, state] of Object.entries(local.states)) {
+        const previous = before.states[id]?.trace;
+        if (!previous) issues.push(id + ' missing pre-edit response samples');
+        else issues.push(...responseIssues(id, previous, state.trace));
+      }
+      await timeline(dir, plan, before, local, issues, true);
+    }
+    return { status: issues.length ? 'REVIEW' : 'PASS', originalStatus, issues, advice, changes, suggestions, local };
   } catch (error) {
     return { status: 'BLOCKED', reason: error.message.slice(0, 600) };
   } finally {
@@ -174,6 +440,11 @@ async function main() {
   const dir = values.verify ? resolve(values.verify) : await variant(...args, values.out);
   const report = await verify(dir);
   await save(join(dir, 'EDIT-REPORT.json'), report);
+  if (report.advice?.length) console.error('Readability check in EDIT-REPORT.json. ' + report.advice[0]);
+  if (report.suggestions?.length) {
+    console.error('Check suggestions in EDIT-REPORT.json for nested labels. Use selector, matchText and the suggested ' +
+      'lineSelector, preserveChildren or timing only after checking the source markup and both layouts.');
+  }
   console.log(JSON.stringify({ dir, status: report.status, issues: report.issues?.length, reason: report.reason }));
   process.exitCode = { PASS: 0, REVIEW: 2, BLOCKED: 1 }[report.status];
 }

@@ -20,12 +20,19 @@
       textarea{display:block;resize:vertical;width:100%;padding:9px;margin:7px 0 12px;font-size:16px}
       input[type=number]{padding:4px 6px;width:75px;text-align:right} .buttons{margin-top:16px}
       #save{flex:1}#ring{position:fixed;display:none;outline:2px solid #3579ff;outline-offset:4px;background:#397bff10}
-      @media(max-width:640px){aside{top:auto;bottom:12px;max-height:54dvh;padding:14px}}
+      @media(max-width:640px){
+        aside{top:12px;bottom:auto;max-height:50dvh;padding:12px 14px;display:flex;flex-direction:column}
+        header,#mode,#hint,.buttons{flex:none}header{font-size:16px}
+        #mode{margin:8px 0 0}#hint{margin-top:6px;font-size:12px}
+        section{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 3px}
+        #path{margin:9px 0 6px}textarea{margin:4px 0;padding:5px}.line{margin-top:5px}
+        .buttons{margin-top:8px}
+      }
     </style>
     <div id="ring"></div>
     <aside aria-label="True Web Clone editor">
       <header><span><b>◩</b>True Web Clone</span><button id="side" aria-label="Move editor">⇄</button></header>
-      <button id="mode" aria-pressed="true">Pick an element</button>
+      <button id="mode" aria-pressed="true">Preview page</button>
       <p id="hint" role="status">Click a heading, button or section in the page.</p>
       <section hidden>
         <p id="path"></p>
@@ -71,16 +78,23 @@
   function pick(el) {
     selected = el;
     const key = selector(el);
-    if (!originals.has(el)) originals.set(el, { key, text: el.children.length ? null : el.textContent, style: el.getAttribute('style') });
+    if (!originals.has(el)) {
+      const parts = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.data.trim());
+      const label = el.children.length && parts.length === 1 ? parts[0] : null;
+      originals.set(el, { key, label, text: label ? label.data : el.children.length ? null : el.textContent,
+        style: el.getAttribute('style') });
+    }
+    const { label, text } = originals.get(el);
     const computed = getComputedStyle(el);
     ui.querySelector('section').hidden = false;
     get('path').textContent = key;
-    get('copy').hidden = el.children.length > 0 || ['IMG','INPUT','VIDEO','CANVAS','BR','HR'].includes(el.tagName);
-    get('text').value = el.textContent;
+    get('copy').hidden = text === null || (label && label.parentElement !== el) ||
+      ['IMG','INPUT','VIDEO','CANVAS','BR','HR'].includes(el.tagName);
+    get('text').value = label ? label.data.trim() : el.textContent;
     get('color').value = hex(computed.color);
     get('background-color').value = hex(computed.backgroundColor);
     get('font-size').value = Math.round(parseFloat(computed.fontSize));
-    get('hint').textContent = 'Edit here or pick another element.';
+    get('hint').textContent = label ? 'Edit the label. Nested elements stay in place.' : 'Edit here or pick another element.';
     outline(el);
   }
   const eligible = e => e.target instanceof HTMLElement && e.target !== host && !e.target.closest('#twc-studio,script,style,iframe');
@@ -95,7 +109,7 @@
   get('mode').onclick = () => {
     picking = !picking;
     get('mode').setAttribute('aria-pressed', String(picking));
-    get('mode').textContent = picking ? 'Pick an element' : 'Previewing · resume editing';
+    get('mode').textContent = picking ? 'Preview page' : 'Resume editing';
     ui.querySelector('section').hidden = !picking || !selected;
     get('hint').textContent = picking ? 'Select an element to edit.' : 'Try the page interactions now.';
     outline(picking ? selected : null);
@@ -103,7 +117,7 @@
   get('side').onclick = () => {
     const side = ui.querySelector('aside').style;
     if (matchMedia('(max-width:640px)').matches) {
-      const atTop = side.top === '12px';
+      const atTop = side.top !== 'auto';
       Object.assign(side, { top: atTop ? 'auto' : '12px', bottom: atTop ? '12px' : 'auto' });
       return;
     }
@@ -112,6 +126,10 @@
   };
   function draw(el, rule) {
     const original = originals.get(el);
+    if (original.label?.parentElement === el) {
+      original.label.data = rule?.text === undefined ? original.text :
+        original.text.replace(/\S(?:[\s\S]*\S)?/, () => rule.text);
+    }
     if (original.text !== null && !el.children.length) el.textContent = rule?.text ?? original.text;
     if (original.style === null) el.removeAttribute('style');
     else el.setAttribute('style', original.style);
@@ -123,10 +141,22 @@
     const input = get(key);
     input.addEventListener('input', () => {
       if (!selected || !input.validity.valid || (key === 'font-size' && !input.value)) return;
+      const original = originals.get(selected);
+      if (key === 'text' && original.label && (!input.value.trim() || original.label.parentElement !== selected)) {
+        get('hint').textContent = 'Keep one nonempty label. The last valid value is preserved.';
+        return;
+      }
       const prev = changes.get(selected);
       if (history.at(-1)?.el !== selected || history.at(-1)?.key !== key) history.push({el:selected,key,prev});
       const rule = structuredClone(prev || { selector: originals.get(selected).key });
-      if (key === 'text') rule.text = input.value;
+      if (key === 'text') {
+        if (original.label) {
+          rule.preserveChildren = true;
+          rule.matchText = original.text.trim().replace(/\s+/g, ' ');
+          get('hint').textContent = 'Only the label changes. Nested elements stay in place.';
+        }
+        rule.text = input.value;
+      }
       else (rule.style ||= {})[key] = input.value + (key === 'font-size' ? 'px' : '');
       changes.set(selected, rule);
       draw(selected,rule);

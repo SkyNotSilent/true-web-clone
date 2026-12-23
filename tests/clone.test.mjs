@@ -182,6 +182,47 @@ test('a short static page does not manufacture interactions', async t => {
   assert.deepEqual((await json(join(out, 'ASSETS.json'))).plan.steps, []);
 });
 
+test('explicit journeys opt into one recovery pass for observed media and replay all actions', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'twc-explicit-'));
+  const plan = join(root, 'plan.json');
+  const requested = [];
+  const { url, server } = await fixture(t, (req, res) => {
+    requested.push(req.url);
+    if (req.url === '/') return res.writeHead(200, { 'Content-Type': 'text/html' }).end(`<!doctype html>
+      <button>Open</button><aside hidden>Opened</aside>
+      <script>
+        document.querySelector('button').onclick=()=>{
+          document.querySelector('aside').hidden=false;
+          if(location.port !== '` + new URL(url).port + `'){
+            new Image().src='/late.svg';
+            new Image().src='/api/report.svg';
+            new Image().src='/late.svg?private=1';
+          }
+        }
+      </script>`);
+    if (req.url === '/late.svg') return res.writeHead(200, { 'Content-Type': 'image/svg+xml' })
+      .end('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>');
+    res.writeHead(404).end();
+  });
+  const input = { url, steps:[{ click:'button', exposed:'aside', waitMs:220 }], settleMs:180 };
+  await writeFile(plan, JSON.stringify(input));
+  assert.equal((await run(plan, '--out', join(root, 'no-opt-in'))).code, 2);
+  assert.ok(!requested.includes('/late.svg'));
+  await writeFile(plan, JSON.stringify({ ...input, recoverMedia:true }));
+  const out = join(root, 'opt-in');
+  const result = await run(plan, '--out', out);
+  assert.equal(result.code, 2, result.stderr);
+  assert.deepEqual(requested.filter(p => p !== '/'), ['/late.svg']);
+  assert.deepEqual((await json(join(out, 'ASSETS.json'))).recovered, [url + '/late.svg']);
+  const first = await json(join(out, 'evidence/first-local.json'));
+  assert.ok(first.missing.includes('/late.svg'));
+  const { local } = await json(join(out, 'VERIFY.json'));
+  assert.ok(!local.missing.includes('/late.svg'));
+  assert.ok(local.states['desktop-1'] && local.states['mobile-1']);
+  assert.ok(local.missing.includes('/api/report.svg'));
+  server.close();
+});
+
 test('one bounded pass recovers late public media, skips denied assets and stays offline on verify', async t => {
   const out = join(await mkdtemp(join(tmpdir(), 'twc-late-')), 'result');
   const calls = [];

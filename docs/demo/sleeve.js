@@ -25,3 +25,11 @@ toggle.addEventListener('click', () => {
   songs.hidden = !songs.hidden;
   toggle.setAttribute('aria-expanded', String(!songs.hidden));
 });
+
+// The normal URL stays a clean reference. The interactive demo loads the
+// editor from the skill archive, copied verbatim by tests/package.py.
+if (new URLSearchParams(location.search).get('studio') === '1') {
+  const script = document.createElement('script');
+  script.src = 'studio.js';
+  document.body.append(script);
+}

@@ -4,13 +4,33 @@ import { readFile, realpath } from 'node:fs/promises';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-function prefix(origin, home) {
-  return origin === home ? '' : '/__twc/' + encodeURIComponent(origin);
+function prefix(origin, home, direct) {
+  return origin === home || direct?.has(origin) ? '' : '/__twc/' + encodeURIComponent(origin);
 }
 
-function routeKey(url, home) {
+function routeKey(url, home, direct) {
   const { origin, pathname, search } = new URL(url);
-  return prefix(origin, home) + pathname + search;
+  return prefix(origin, home, direct) + pathname + search;
+}
+
+// Some loaders index compressed textures by URL.pathname. Keep the path
+// stable only when that host's entire captured path set is unambiguous.
+function directOrigins(assets, plan) {
+  const direct = new Set();
+  if (!(plan.preservePaths ?? plan.experience)) return direct;
+  const seen = new Map(), conflicts = new Set();
+  for (const asset of assets) {
+    const { origin, pathname } = new URL(asset.url);
+    if (pathname.startsWith('/__twc/')) conflicts.add(origin);
+    if (seen.has(pathname) && seen.get(pathname) !== origin) {
+      conflicts.add(origin);
+      conflicts.add(seen.get(pathname));
+    }
+    seen.set(pathname, origin);
+    direct.add(origin);
+  }
+  for (const origin of conflicts) direct.delete(origin);
+  return direct;
 }
 
 // Omit known tracking and advertising scripts on both sides.
@@ -27,45 +47,210 @@ function stripScripts(html, home) {
 }
 
 // Leave files editable. Map absolute origins at serve time so port changes are safe.
-export function localize(text, origins, local) {
+export function localize(text, origins, local, direct) {
   for (const origin of origins) {
-    const target = local + prefix(origin, origins[0]);
+    const target = local + prefix(origin, origins[0], direct);
     const escaped = origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const pattern = new RegExp(escaped + '(?=[/?#"\'\u0060\\\\\\s]|$)', 'g');
     text = text.replace(pattern, target);
     text = text.replaceAll(origin.replaceAll('/', '\\/') + '\\/', target.replaceAll('/', '\\/') + '\\/');
+    // Hydration data often encodes slashes as Unicode escapes. Map only the
+    // captured origin, without decoding paths or unrelated strings.
+    if (text.includes('\\u002')) {
+      const unicode = new RegExp(escaped.replaceAll('/', '\\\\u002[fF]') + '(?=\\\\u002[fF]|[/?#"\']|$)', 'g');
+      text = text.replace(unicode, target.replaceAll('/', '\\u002F'));
+    }
     // Some loaders prepend location.protocol themselves.
     text = text.replaceAll('//' + new URL(origin).host + '/', target.slice('http:'.length) + '/');
   }
   return text;
 }
 
+// React Server Components can stream byte-counted fields across multiple
+// script tags. Even a one-byte change to a URL inside can truncate a record.
+function localizeDocument(text, origins, local, direct) {
+  // A URL printed in text is part of the copy. Changing it can cause the
+  // framework to abandon hydration, even when every resource loads.
+  const markup = /<!--[\s\S]*?-->|<(script|style|textarea|title)\b(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1\s*>|<[a-z](?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+  return text.replace(markup, (chunk, tag) => {
+    if (!chunk.includes('//') && !chunk.includes('\\/') && !/\\u002f/i.test(chunk)) return chunk;
+    if (chunk.startsWith('<!--') || /^(textarea|title)$/i.test(tag)) return chunk;
+    if (/^script$/i.test(tag) && /\b__next_f\b/.test(chunk)) return chunk;
+    return localize(chunk, origins, local, direct);
+  });
+}
+
 // Runs in the preview, separate from the original HTML. Never replace nested
 // controls or HTML. Frameworks may mount a target after DOMContentLoaded.
 function applyChanges(changes) {
-  const applied = new WeakSet();
-  const apply = () => {
+  const seen = new WeakMap();
+  const normalize = value => value.trim().replace(/\s+/g, ' ');
+  function label(el) {
+    const parts = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.data.trim());
+    return parts.length === 1 ? parts[0] : null;
+  }
+  // Use the fewest available lines, then balance that many lines. Surplus
+  // text nodes stay in the DOM so existing animation targets still work.
+  function fit(rows, pieces, widths) {
+    const limit = Math.min(...rows.map(n => {
+      const css = getComputedStyle(n);
+      return n.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+    }));
+    if (!Number.isFinite(limit) || !limit || widths.some(w => w > limit)) return;
+    function wrap(width) {
+      const lines = [];
+      let total = 0, start = 0;
+      for (let i = 0; i < widths.length; i++) {
+        if (total + widths[i] > width) {
+          lines.push(pieces.slice(start, i).join(''));
+          if (lines.length >= rows.length) return;
+          start = i;
+          total = 0;
+        }
+        total += widths[i];
+      }
+      lines.push(pieces.slice(start).join(''));
+      return lines;
+    }
+    let best = wrap(limit);
+    if (!best) return;
+    let low = Math.max(...widths), high = limit;
+    while (high - low > 1) {
+      const mid = (high + low) / 2;
+      const result = wrap(mid);
+      if (result && result.length <= best.length) {
+        best = result;
+        high = mid;
+      } else low = mid;
+    }
+    return best;
+  }
+  // Some animation engines turn a paragraph into a different number of
+  // masked lines at each width. Edit only their plain text nodes in place.
+  function writeLines(el, rule) {
+    const rows = [...el.querySelectorAll(rule.lineSelector)];
+    if (!rows.length || rows.length > 32 || el.querySelector('a,button,input,textarea,select,[role=button]')) return false;
+    const labels = rows.map(row => !row.children.length && label(row));
+    if (labels.some(n => !n || n.parentElement.closest('script,style,template,svg,button,a,[role=button]'))) return false;
+    const compact = text => text.replace(/\s+/g, '');
+    if (compact(labels.map(n => n.data).join('')) !== compact(el.textContent)) return false;
+    if ([el.textContent, labels.map(n => n.data).join(' ')].some(v => normalize(v) === normalize(rule.text))) return true;
+    if (seen.has(el) && el.textContent !== seen.get(el)) return false;
+    const text = normalize(rule.text);
+    let pieces = text.match(/\S+\s*/g);
+    if (pieces.length < rows.length && !/\s/.test(text) && /[\p{Script=Han}\p{Script=Kana}\p{Script=Hiragana}]/u.test(text)) {
+      pieces = [...new Intl.Segmenter().segment(text)].map(s => s.segment);
+    }
+    if (!rule.fitLines && pieces.length < rows.length) return false;
+    // A shorter label can shrink an inline wrapper. Resize-driven splitters
+    // then restore the old words indefinitely. Keep its slot at this width
+    // but let it shrink with the viewport. Leave CSS minimums alone.
+    for (let box = rows[0].parentElement; box && el.contains(box); box = box.parentElement) {
+      if (!box.contains(rows.at(-1))) continue;
+      const css = getComputedStyle(box);
+      if (css.display === 'inline-block' && /^(0px|auto)$/.test(css.minInlineSize) &&
+          parseFloat(css.inlineSize) > 0 && !box.style.minInlineSize) {
+        box.style.minInlineSize = 'min(100%, ' + css.inlineSize + ')';
+      }
+    }
+    const ctx = document.createElement('canvas').getContext('2d');
+    const style = getComputedStyle(rows[0]);
+    const px = rule.style?.['font-size'];
+    const size = rule.fitLines && px?.endsWith('px') ? px : style.fontSize;
+    ctx.font = [style.fontStyle, style.fontWeight, size, style.fontFamily].join(' ');
+    if (style.letterSpacing !== 'normal') ctx.letterSpacing = style.letterSpacing;
+    const widths = pieces.map(piece => ctx.measureText(piece).width);
+    if (rule.fitLines) {
+      const lines = fit(rows, pieces, widths);
+      if (!lines) return false;
+      if (!seen.has(el)) seen.set(el, el.textContent);
+      labels.forEach((label, i) => { label.data = lines[i] ?? ''; });
+      return true;
+    }
+    let remaining = widths.reduce((total, width) => total + width, 0), start = 0;
+    if (!seen.has(el)) seen.set(el, el.textContent);
+    for (let i = 0; i < rows.length; i++) {
+      const count = rows.length - i, target = remaining / count;
+      let end = start + 1, width = widths[start];
+      while (end <= pieces.length - count &&
+          (count === 1 || width + widths[end] / 2 <= target)) width += widths[end++];
+      labels[i].data = pieces.slice(start, end).join('');
+      remaining -= width;
+      start = end;
+    }
+    return true;
+  }
+  const matched = new WeakMap();
+  const apply = (early = false) => {
     for (const rule of changes) {
-      const nodes = document.querySelectorAll(rule.selector);
+      if (early && rule.timing !== 'before') continue;
+      let nodes = [...document.querySelectorAll(rule.selector)];
+      if (rule.visibleOnly) nodes = nodes.filter(n => n.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+      const target = n => rule.preserveChildren ? label(n) : n;
+      if (rule.matchText) nodes = nodes.filter(n => {
+        const value = target(n);
+        return value && (matched.get(value) === rule || [value.textContent, rule.preserveChildren ? '' : n.innerText || '']
+          .some(v => normalize(v) === normalize(rule.matchText)));
+      });
       if (nodes.length !== 1) continue;
       const el = nodes[0];
-      if (applied.has(el) || !el.closest('body') || el.matches('script,style,iframe,object,embed,link,meta,noscript,template')) continue;
-      applied.add(el);
-      if (rule.text !== undefined && !el.children.length && el.textContent !== rule.text) el.textContent = rule.text;
-      for (const [key, value] of Object.entries(rule.style || {})) el.style.setProperty(key, value, 'important');
-      if (rule.src && el instanceof HTMLImageElement) {
+      if (!el.closest('body') || el.matches('script,style,iframe,object,embed,link,meta,noscript,template')) continue;
+      const value = target(el);
+      if (!value) continue;
+      // Restore an edit after hydration, without overwriting later state
+      // labels (e.g. an Open button legitimately becoming Close).
+      const first = !seen.has(value);
+      if (rule.lineSelector && !writeLines(el, rule)) continue;
+      if (rule.matchText) matched.set(value, rule);
+      if (!seen.has(value)) seen.set(value, value.textContent);
+      if (!rule.lineSelector && rule.text !== undefined && (rule.preserveChildren || !el.children.length) &&
+          value.textContent === seen.get(value)) {
+        const replacement = rule.preserveChildren
+          ? value.textContent.replace(/\S(?:[\s\S]*\S)?/, () => rule.text)
+          : rule.text;
+        if (value.textContent !== replacement) value.textContent = replacement;
+      }
+      for (const [key, value] of Object.entries(rule.style || {})) {
+        if (first || el.style.getPropertyPriority(key) !== 'important') el.style.setProperty(key, value, 'important');
+      }
+      if (rule.fill && (first || el.style.getPropertyPriority('-webkit-text-fill-color') !== 'important')) {
+        el.style.setProperty('-webkit-text-fill-color', rule.fill, 'important');
+      }
+      if (first && rule.src && el instanceof HTMLImageElement) {
         el.removeAttribute('srcset');
         el.src = rule.src;
       }
     }
   };
   const start = () => {
-    apply();
-    const observer = new MutationObserver(apply);
-    observer.observe(document.body, { childList: true, subtree: true });
-    setTimeout(() => observer.disconnect(), 4000);
+    let pending, end;
+    function schedule() {
+      if (pending) return;
+      pending = setTimeout(() => { pending = null; apply(); }, 45);
+    }
+    const observer = new MutationObserver(schedule);
+    function watch() {
+      schedule();
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true,
+        attributeFilter: ['hidden', 'aria-hidden', 'class'] });
+      clearTimeout(end);
+      end = setTimeout(() => observer.disconnect(), 5000);
+    }
+    // A menu or dialog can first mount long after the original page load.
+    for (const event of ['load', 'click', 'keydown', 'resize', 'scrollend', 'transitionend']) {
+      window.addEventListener(event, watch, { capture: true, passive: true });
+    }
+    watch();
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  // Opt in only for plain markup that will later be split into animated words.
+  apply(true);
+  // A server-rendered app must hydrate its original markup before ordinary
+  // changes. Editing its text during hydration can make it discard the UI.
+  if (window.__next_f) {
+    const hydrated = () => setTimeout(start, 650);
+    if (document.readyState === 'complete') hydrated();
+    else window.addEventListener('load', hydrated, { once: true });
+  } else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 }
 
@@ -74,7 +259,13 @@ export async function serve(dir, { studio = '' } = {}) {
   const { assets, plan } = JSON.parse(await readFile(join(root, 'ASSETS.json'), 'utf8'));
   const home = new URL(plan.url).origin;
   const origins = [home, ...plan.origins];
-  const routes = new Map(assets.map(asset => [routeKey(asset.url, home), asset]));
+  const direct = directOrigins(assets, plan);
+  const routes = new Map();
+  for (const asset of assets) {
+    const key = routeKey(asset.url, home, direct);
+    if (routes.has(key)) throw new Error('Ambiguous local route. Review the capture origins.');
+    routes.set(key, asset);
+  }
   let extra = studio;
   if (plan.edited) {
     const file = await realpath(join(root, 'CHANGES.json'));
@@ -98,8 +289,10 @@ export async function serve(dir, { studio = '' } = {}) {
       const file = await realpath(join(root, asset.file));
       if (!file.startsWith(root + sep)) return reject(403);
       let bytes = await readFile(file);
-      if (!exact.has(asset.url) && /^text\/|javascript|json|svg\+xml/i.test(asset.type)) {
-        bytes = Buffer.from(localize(bytes.toString(), origins, local));
+      if (!exact.has(asset.url) && !/^text\/x-component\b/i.test(asset.type) &&
+          /^text\/|javascript|json|svg\+xml/i.test(asset.type)) {
+        const rewrite = asset.file === 'index.html' ? localizeDocument : localize;
+        bytes = Buffer.from(rewrite(bytes.toString(), origins, local, direct));
       }
       const headers = {
         'Content-Type': asset.type,

@@ -1,6 +1,6 @@
 // Reproduce the demo without an external website. Requires the installed skill dependencies.
 import { createServer } from 'node:http';
-import { readFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,9 +28,14 @@ const original = join(out, 'original');
 const variant = join(out, 'variant');
 try {
   await new Promise((done, reject) => server.once('error', reject).listen(0, '127.0.0.1', done));
-  await run('clone.mjs', 'http://127.0.0.1:' + server.address().port + '/', '--out', original);
+  const plan = join(out, 'plan.json');
+  const journey = JSON.parse(await readFile(join(here, 'journey.json'), 'utf8'));
+  const url = 'http://127.0.0.1:' + server.address().port + '/';
+  await writeFile(plan, JSON.stringify({ ...journey, url }, null, 2) + '\n', { flag: 'wx' });
+  await run('clone.mjs', plan, '--out', original);
 } finally {
   server.close();
 }
 await run('edit.mjs', original, join(here, 'edits.json'), '--out', variant);
 console.log('Preview the result with node ' + JSON.stringify(join(variant, 'serve.mjs')));
+console.log('Compare interactions in ' + join(variant, 'experience.html'));

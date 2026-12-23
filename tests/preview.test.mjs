@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtemp, mkdir, writeFile, symlink } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, symlink, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { localize, serve } from '../skills/true-web-clone/scripts/serve.mjs';
@@ -22,6 +22,12 @@ test('localize only the correct origin and preserve protocol-relative loader URL
   assert.equal(map('https:\\/\\/site.test\\/path'), local.replaceAll('/', '\\/') + '\\/path');
   assert.equal('http:' + map('//cdn.test/style.css'), map('https://cdn.test/style.css'));
   assert.notEqual(map('https://cdn.test/image'), map('https://site.test/image'));
+  for (const slash of ['\\u002f', '\\u002F']) {
+    const encoded = JSON.stringify(['https://cdn.test/photo?size=20', 'https://cdn.test.elsewhere/photo',
+      'https://site.test/a', 'opaque/value']).replaceAll('/', slash);
+    assert.deepEqual(JSON.parse(map(encoded)), [map('https://cdn.test/photo?size=20'),
+      'https://cdn.test.elsewhere/photo', local + '/a', 'opaque/value']);
+  }
 });
 
 test('serve only registered files, remove excluded scripts and honor byte ranges', async t => {
@@ -66,6 +72,8 @@ test('discover public static origins without granting access to arbitrary endpoi
   assert(await allow('https://new.cdn.test/a.css?v=3', 'stylesheet'));
   assert(await allow('https://new.cdn.test/picture', 'image'));
   assert(await allow('https://new.cdn.test/scene.glb', 'fetch'));
+  assert(await allow('https://new.cdn.test/site-icon.png?v=4', 'other'));
+  assert(!await allow('https://new.cdn.test/unknown.js', 'other'));
   assert(!await allow('https://new.cdn.test/prefs', 'xhr'));
   assert(!await allow('https://new.cdn.test/preview', 'document'));
   assert(!await allow('http://new.cdn.test/script.js', 'script'));
@@ -109,4 +117,53 @@ test('HTTPS assets on a system proxy require the same mapping on the source host
   assert(!await assetAllowed(asset, 'font', lookup, 'http://site.test/'));
   assert(await assetAllowed(asset, 'font', lookup, 'https://site.test/'));
   assert(!await assetAllowed(new URL('https://private.test/file.js'), 'script', lookup, 'https://site.test/'));
+});
+
+test('preserve third-party pathname lookups when unambiguous, namespace collisions', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'twc-path-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'assets'));
+  const url = 'https://site.test/';
+  const origins = ['https://media.test', 'https://other.test'];
+  const assets = [
+    { url, file: 'index.html', type: 'text/html' },
+    { url: origins[0] + '/tile/photo.webp?w=100', file: 'assets/a', type: 'image/webp' },
+    { url: origins[1] + '/cover.webp', file: 'assets/b', type: 'image/webp' },
+    { url: url + 'cover.webp', file: 'assets/c', type: 'image/webp' }
+  ];
+  await writeFile(join(root, 'ASSETS.json'), JSON.stringify({ plan: { url, origins, experience: true }, assets }));
+  await writeFile(join(root, 'index.html'), '<script type="application/json">' +
+    JSON.stringify(assets.slice(1).map(a => a.url)).replaceAll('/', '\\u002F') + '</script>');
+  for (const asset of assets.slice(1)) await writeFile(join(root, asset.file), asset.file);
+  const preview = await serve(root);
+  t.after(() => preview.server.close());
+  const html = await (await fetch(preview.url)).text();
+  const [tile, external, cover] = JSON.parse(html.split('json">')[1].split('</script>')[0]);
+  assert.equal(new URL(tile).pathname, '/tile/photo.webp');
+  assert.equal(cover, preview.url + 'cover.webp');
+  assert.notEqual(external, cover);
+  for (const [i, href] of [tile, external, cover].entries()) {
+    assert.equal(new URL(href).origin, new URL(preview.url).origin);
+    assert.equal(await (await fetch(href)).text(), assets[i + 1].file);
+  }
+});
+
+test('additional video requests require literal public sources and a previously observed clip family', async () => {
+  const { declaredClips } = await import('../skills/true-web-clone/scripts/capture.mjs');
+  const base = 'https://media.test/';
+  const assets = ['green', 'blue'].map(id => ({ url: base + id + '/preview.mp4', type: 'video/mp4' }));
+  const data = [
+    base + 'green/preview.mp4', base + 'yellow/preview.mp4',
+    base + 'red/preview.mp4?token=no', base + 'red/preview.mp4#private', base + 'other/full.mp4',
+    base + 'green/preview.mp4#t=2', base + 'purple/preview.mp4#t=0.75,3', base + 'purple/preview.mp4#t=1',
+    base + 'teal/preview.mp4#t=3&token=x', base + 'purple/preview.mp4?sig=x#t=1',
+    'https://another.test/yellow/preview.mp4', 'https://me@media.test/no/preview.mp4',
+    base + 'blue/preview.mp4', base + 'yellow/preview.mp4'
+  ];
+  const html = '<script type="application/json">' + JSON.stringify(data).replaceAll('/', '\\u002F') +
+    '</script><a href="' + base + 'checkout/preview.mp4">More</a>';
+  assert.deepEqual(declaredClips(html, assets.slice(0,1)), []);
+  assert.deepEqual(declaredClips(html, assets), [base + 'yellow/preview.mp4', base + 'purple/preview.mp4']);
+  const many = JSON.stringify(Array.from({ length: 200 }, (_, i) => base + i + '/preview.mp4'));
+  assert.equal(declaredClips('<script type="application/json">' + many + '</script>', assets).length, 64);
 });

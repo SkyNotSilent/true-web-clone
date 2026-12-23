@@ -113,11 +113,15 @@ test('passive text above a canvas is visible but a covered label and an inert bu
   await writeFile(join(base, 'index.html'), `<meta name="viewport" content="width=device-width">
     <style>canvas{position:fixed;inset:0;width:100%;height:100%;background:white}
       main{position:relative;pointer-events:none}p{margin:0;height:80px}
-      #cover{position:absolute;inset:80px 0 auto;height:80px;background:#888;pointer-events:auto}
+      #cover{position:absolute;inset:80px 0 auto;height:80px;background:#888;pointer-events:none}
       #open{position:relative}</style>
     <canvas></canvas><main><p id="title">One</p><p id="caption">Two</p><div id="cover"></div>
     <button id="inert">Three</button></main><button id="open" onclick="document.querySelector('#panel').hidden=false">Open</button>
-    <section hidden id="panel">Panel</section>`);
+    <section hidden id="panel">Panel</section>
+    <script>
+      new MutationObserver(()=>{throw Error('Probe changed a passive caption')})
+        .observe(document.querySelector('#title'),{attributes:true,attributeFilter:['style']});
+    </script>`);
   const rules = ['#title', '#caption', '#inert'].map(selector => ({selector, text: 'Now', after: 1}));
   await assert.rejects(apply(rules), e => e.code === 2);
   const { issues } = JSON.parse(await readFile(join(out, 'EDIT-REPORT.json')));
@@ -126,6 +130,7 @@ test('passive text above a canvas is visible but a covered label and an inert bu
     assert.ok(issues.includes(view + '-1 #inert is not exposed after step 1'));
   }
   assert.ok(!issues.some(s => s.includes('#title')), JSON.stringify(issues));
+  assert.ok(!issues.some(s => s.includes('Probe changed')), JSON.stringify(issues));
 });
 
 test('reject unsupported CSS, image traversal, symlink escape and nested output', async t => {

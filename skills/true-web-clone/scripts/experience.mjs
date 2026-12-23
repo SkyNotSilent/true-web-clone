@@ -15,7 +15,7 @@ export async function launch(plan, headless = true) {
 const actions = ['wheel', 'swipe', 'drag', 'move', 'hold', 'click', 'hover', 'scroll'];
 const stepFields = new Set([...actions, 'view', 'name', 'label', 'waitMs', 'expect', 'exposed', 'gone', 'dismissed',
   'motion', 'video', 'videoSelector', 'textureVideo', 'region', 'minY', 'maxY', 'kind', 'panel', 'at', 'travel', 'repeat',
-  'startOn', 'whileHeld', 'during', 'still']);
+  'startOn', 'whileHeld', 'during', 'still', 'caption']);
 export const actionOf = step => actions.find(k => step[k] !== undefined) || 'wait';
 
 function coordinates(value, n) {
@@ -46,6 +46,15 @@ export function validateSteps(plan) {
       }
     }
     if (step.dismissed || step.during || step.still) plan.experience = true;
+    if (step.caption !== undefined) {
+      const { selector, when } = step.caption || {};
+      if (typeof selector !== 'string' || !selector.trim() ||
+          (when !== undefined && !['end', 'during'].includes(when)) ||
+          Object.keys(step.caption).some(k => !['selector', 'when'].includes(k))) {
+        throw new Error('caption needs a CSS selector and an optional when of end or during');
+      }
+      plan.experience = true;
+    }
     if (step.still !== undefined && (step.still !== true || actionOf(step) !== 'wait' || step.motion ||
         step.video || step.textureVideo || (step.waitMs ?? 750) < 400)) {
       throw new Error('Use still:true for a separate observation of at least 400 ms after motion settles');
@@ -330,21 +339,108 @@ async function position(page, travel) {
   }, { axis: travel.x === undefined ? 'y' : 'x', center: travel.center });
 }
 
+// A faded section or the empty wrapper around the next animated word can
+// still be topmost in hit testing. Use the paint order and overflow clips
+// for non-interactive text. Discard the in-memory layout after each probe.
+async function frontText(cdp, point) {
+  const { documents: [doc], strings } = await cdp.send('DOMSnapshot.captureSnapshot', {
+    includePaintOrder: true,
+    computedStyles: ['opacity', 'visibility', 'overflow-x', 'overflow-y', 'background-color', 'background-image', 'color']
+  });
+  const { layout, nodes } = doc;
+  const x = point.x + doc.scrollOffsetX, y = point.y + doc.scrollOffsetY;
+  const byNode = new Map(layout.nodeIndex.map((node, i) => [node, i]));
+  const css = (i, key) => strings[layout.styles[i][key]];
+  const inside = (v, a, w) => v >= a && v < a + w;
+  function clipped(node) {
+    for (let n = node; n >= 0; n = nodes.parentIndex[n]) {
+      const i = byNode.get(n);
+      if (i === undefined || !layout.styles[i].length) continue;
+      if (css(i, 0) === '0') return true;
+      if (n === node) continue;
+      const [left, top, width, height] = layout.bounds[i];
+      if (css(i, 2) !== 'visible' && !inside(x, left, width)) return true;
+      if (css(i, 3) !== 'visible' && !inside(y, top, height)) return true;
+    }
+    return false;
+  }
+  let order = -1, textId;
+  for (const [i, node] of layout.nodeIndex.entries()) {
+    const [left, top, width, height] = layout.bounds[i];
+    if (layout.paintOrders[i] < order || !inside(x, left, width) || !inside(y, top, height) ||
+        css(i, 1) !== 'visible' || clipped(node)) continue;
+    const name = strings[nodes.nodeName[node]];
+    const text = name === '#text';
+    if (text) {
+      if (!strings[layout.text[i]]?.trim() || css(i, 6) === 'rgba(0, 0, 0, 0)') continue;
+    } else if (css(i, 4) === 'rgba(0, 0, 0, 0)' && css(i, 5) === 'none' &&
+        !/^(CANVAS|IMG|VIDEO|IFRAME|OBJECT|EMBED|SVG)$/i.test(name)) continue;
+    order = layout.paintOrders[i];
+    textId = text ? nodes.backendNodeId[node] : undefined;
+  }
+  return textId;
+}
+
+// A caption check only samples one text rectangle. Preserve strict hit
+// testing for controls, gestures, exposed and dismissed.
+export async function captionVisible(page, cdp, selector, ordinal) {
+  const point = await page.evaluate(({ selector, ordinal }) => {
+    const controls = 'button,a,input,select,textarea,summary,[role=button],[role=link],[tabindex],[contenteditable]';
+    const nodes = document.querySelectorAll(selector);
+    if (ordinal === undefined && nodes.length !== 1) return null;
+    const node = nodes[ordinal ?? 0];
+    if (!node || node.closest(controls) || node.querySelector(controls)) return null;
+    const tree = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (tree.nextNode()) {
+      const text = tree.currentNode;
+      if (!text.data.trim() || !text.parentElement.checkVisibility({
+        visibilityProperty: true, opacityProperty: true
+      })) continue;
+      range.selectNodeContents(text);
+      for (const r of range.getClientRects()) {
+        const left = Math.max(0, r.left), right = Math.min(innerWidth, r.right);
+        const top = Math.max(0, r.top), bottom = Math.min(innerHeight, r.bottom);
+        if (right - left >= 1 && bottom - top >= 1) {
+          return { x: Math.floor((left + right) / 2), y: Math.floor((top + bottom) / 2) };
+        }
+      }
+    }
+  }, { selector, ordinal });
+  if (!point) return false;
+  const backendNodeId = await frontText(cdp, point);
+  if (!backendNodeId) return false;
+  const { object: { objectId } } = await cdp.send('DOM.resolveNode', { backendNodeId });
+  if (!objectId) return false;
+  try {
+    const { result } = await cdp.send('Runtime.callFunctionOn', {
+      objectId, returnByValue: true,
+      functionDeclaration: 'function(css, i) { return window === top && document.querySelectorAll(css)[i]?.contains(this) }',
+      arguments: [{ value: selector }, { value: ordinal ?? 0 }]
+    });
+    return result.value === true;
+  } finally {
+    await cdp.send('Runtime.releaseObject', { objectId });
+  }
+}
+
 export async function traceInput(page, cdp, dir, name, step, run, entrance = false) {
   const region = step.region || [0, 0, 1, 1];
   const frames = [], raw = [];
   const tracks = await page.evaluateHandle(beginSample, !entrance && actionOf(step) !== 'wait');
   let start = performance.now();
-  async function snap() {
+  async function snap(last = false) {
     const now = performance.now();
-    const [shot, info] = await Promise.all([
+    const [shot, info, caption] = await Promise.all([
       cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, optimizeForSpeed: true }),
-      page.evaluate(media, { region, tracks, selector: step.videoSelector, whileHeld: step.whileHeld, during: step.during })
+      page.evaluate(media, { region, tracks, selector: step.videoSelector, whileHeld: step.whileHeld, during: step.during }),
+      step.caption && (last || step.caption.when === 'during')
+        ? captionVisible(page, cdp, step.caption.selector) : undefined
     ]);
     const ms = Math.round(now - start);
     const latency = Math.round(performance.now() - now);
     raw.push(Buffer.from(shot.data, 'base64'));
-    frames.push({ file: 'evidence/' + name + '-t' + frames.length + '.png', ms, latency, ...info });
+    frames.push({ file: 'evidence/' + name + '-t' + frames.length + '.png', ms, latency, ...info, caption });
   }
   await snap();
   let travel;
@@ -374,7 +470,7 @@ export async function traceInput(page, cdp, dir, name, step, run, entrance = fal
     if (!finished) await snap();
   }
   const { gap, error } = await done;
-  await snap();
+  await snap(true);
   await tracks.evaluate(state => state.controller.abort());
   await tracks.dispose();
   const textures = step.textureVideo ? await page.evaluate(() => window.__twcTextureSample(false)) : undefined;
@@ -393,7 +489,7 @@ export async function traceInput(page, cdp, dir, name, step, run, entrance = fal
   const idle = changed(samples[0], samples[baseline]);
   const ratios = samples.slice(baseline + 1).map(s => changed(samples[baseline], s));
   const checks = ['exposed', 'gone', 'dismissed', 'expect', 'minY', 'maxY', 'video', 'textureVideo', 'motion', 'travel',
-    'startOn', 'whileHeld', 'during', 'still']
+    'startOn', 'whileHeld', 'during', 'still', 'caption']
     .filter(k => step[k] !== undefined && step[k] !== false);
   const trace = { action: entrance ? 'entrance' : actionOf(step), checks, region, frames, idle, travel, peak: Math.max(...ratios),
     end: ratios.at(-1), ...videoActivity(frames, baseline), textures };

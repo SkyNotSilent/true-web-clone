@@ -231,6 +231,10 @@ test('reject unknown or unexercised input instead of recording a silent wait', a
   assert.throws(() => validateSteps({ declaredMedia: 'no', steps: [] }));
   assert.throws(() => validateSteps({ recoverMedia: 'no', steps: [] }));
   assert.throws(() => validateSteps({ entranceMs: -3, steps: [] }));
+  for (const caption of [null, {}, '.title', { selector:' ' }, { selector:'p', when:'start' },
+    { selector:'h1', force:true }]) {
+    assert.throws(() => validateSteps({ steps: [{ caption }] }));
+  }
   for (const travel of [null, { x: 5 }, { selector: '.hero', x: 0 }, { selector: '#id', x: 1, y: 2 },
     { selector: '#id', x: 1, center: 'yes' }, { selector: '#id', x: 1, from: 5 }]) {
     assert.throws(() => validateSteps({ steps: [{ wheel: 320, travel }] }));
@@ -244,6 +248,56 @@ test('reject unknown or unexercised input instead of recording a silent wait', a
   const plan = { steps: [{ move: [0.5,0.7] }, { swipe: [.7,.5,.3,.5], view:'mobile' }] };
   validateSteps(plan);
   assert.equal(plan.experience, true);
+});
+
+test('caption checks see passive text without changing styles or treating a label as an input', async t => {
+  const { plan, out } = await source(t, `<!doctype html><meta name="viewport" content="width=device-width">
+    <style>
+      body{margin:0}canvas{position:fixed;inset:0;width:100%;height:100%;background:#236}
+      main{position:relative;pointer-events:none;color:white}
+      p{margin:0;height:48px;line-height:48px}button{position:relative}
+      .over{position:absolute;top:48px;left:0;width:100%;height:48px;background:#486}
+      .stack{position:absolute;inset:0}.stack p{opacity:0}
+      .mask{height:36px;overflow:hidden}.mask p{transform:translateY(-100%)}
+    </style><canvas></canvas>
+    <main><p id="visible"><span>A passive heading</span></p><p id="blocked">Covered</p>
+      <div class="over"></div><button id="inert">Pretend action</button>
+      <p id="short" hidden>One moment</p>
+      <div class="stack"><p><span>Faded out</span></p></div>
+      <div class="mask"><p id="clipped">Not visible</p></div></main>
+    <button id="go">Reveal</button>
+    <script>
+      new MutationObserver(()=>{throw Error('Caption probe changed the page')})
+        .observe(document.querySelector('main'),{subtree:true,attributes:true,attributeFilter:['style']});
+      document.querySelector('#go').onclick=()=>{
+        const node=document.querySelector('#short');
+        node.hidden=false;setTimeout(()=>node.hidden=true,720);
+      }
+    </script>`, { steps: [
+      { click:'#go', caption:{selector:'#short',when:'during'}, waitMs:1000 },
+      { caption:{selector:'#visible'}, exposed:'#visible', waitMs:100 },
+      { caption:{selector:'#blocked'}, waitMs:100 },
+      { caption:{selector:'#inert',when:'during'}, waitMs:120 },
+      { caption:{selector:'#clipped'}, waitMs:120 }
+    ] });
+  const result = await cli('clone', plan, '--out', out);
+  assert.equal(result.code, 2, result.stderr + result.stdout);
+  const report = await json(join(out, 'VERIFY.json'));
+  for (const side of [report.source, report.local]) {
+    assert.deepEqual(side.errors, []);
+    for (const view of ['desktop', 'mobile']) {
+      const frames = side.states[view + '-1'].trace.frames;
+      assert.ok(frames.some(f => f.ms >= 0 && f.caption));
+      assert.equal(frames.at(-1).caption, false);
+      assert.equal(side.states[view + '-2'].trace.frames.at(-1).caption, true);
+      assert.deepEqual(side.gaps.filter(g => g.startsWith(view)), [
+        view + '-2 target not exposed in viewport',
+        view + '-3 caption not visible at the end',
+        view + '-4 caption never visible during sampled action',
+        view + '-5 caption not visible at the end'
+      ]);
+    }
+  }
 });
 
 test('check a paused area separately from a changing label and a covered intermediate state', async t => {

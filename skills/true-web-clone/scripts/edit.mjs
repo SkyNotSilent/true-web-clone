@@ -6,7 +6,7 @@ import { PNG } from 'pngjs';
 import { serve } from './serve.mjs';
 import { inspectView } from './discover.mjs';
 import { observe } from './check.mjs';
-import { launch, responseIssues, timeline, validRegion } from './experience.mjs';
+import { captionVisible, launch, responseIssues, timeline, validRegion } from './experience.mjs';
 
 const usage = 'node edit.mjs CAPTURE edits.json --out NEW_DIR | --studio CAPTURE | --verify VARIANT';
 const read = async file => JSON.parse(await readFile(file, 'utf8'));
@@ -180,25 +180,8 @@ async function variant(input, file, dest) {
 }
 
 function checkChanges({ rules, index, final, view }) {
-  const errors = [], ink = [], lines = [], early = [];
+  const errors = [], ink = [], lines = [], early = [], captions = [];
   const normalize = text => text.trim().replace(/\s+/g, ' ');
-  // A passive caption can sit in front of an interactive canvas while
-  // intentionally passing every input through. Test its layer synchronously
-  // after capture. Never dispatch an event or change an actionable control.
-  function exposedText(el, x, y) {
-    if (el.contains(document.elementFromPoint(x, y))) return true;
-    const controls = 'button,a,input,select,textarea,summary,[role=button],[role=link],[tabindex],[contenteditable]';
-    if (getComputedStyle(el).pointerEvents !== 'none' || !el.textContent.trim() ||
-        el.closest(controls) || el.querySelector(controls)) return false;
-    const saved = el.getAttribute('style');
-    try {
-      el.style.setProperty('pointer-events', 'auto', 'important');
-      return el.contains(document.elementFromPoint(x, y));
-    } finally {
-      if (saved === null) el.removeAttribute('style');
-      else el.setAttribute('style', saved);
-    }
-  }
   function label(el) {
     const parts = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.data.trim());
     return parts.length === 1 ? parts[0] : null;
@@ -241,8 +224,11 @@ function checkChanges({ rules, index, final, view }) {
       const r = el.getBoundingClientRect();
       const x = (Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2;
       const y = (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2;
-      if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth ||
-          !exposedText(el, x, y)) fail('is not exposed after step ' + index);
+      if (getComputedStyle(el).pointerEvents === 'none') {
+        const ordinal = [...document.querySelectorAll(rule.selector)].indexOf(el);
+        captions.push({ selector: rule.selector, ordinal });
+      } else if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth ||
+          !el.contains(document.elementFromPoint(x, y))) fail('is not exposed after step ' + index);
     }
     const target = rule.preserveChildren ? label(el) : el;
     if (!target) { fail('expected one direct text node'); continue; }
@@ -303,7 +289,7 @@ function checkChanges({ rules, index, final, view }) {
         box: [r.left / innerWidth, r.top / innerHeight, r.right / innerWidth, r.bottom / innerHeight] });
     }
   }
-  return { errors, ink, lines, early };
+  return { errors, ink, lines, early, captions };
 }
 
 // Relative luminance for sRGB. A dominant screenshot color is only a hint
@@ -376,8 +362,18 @@ async function verify(dir) {
   try {
     preview = await serve(dir);
     const suggestions = [], advice = [];
-    const check = async (page, view, result, index, final, state) => {
-      const { errors, ink, lines, early } = await page.evaluate(checkChanges, { rules: changes, index, final, view });
+    const check = async (page, view, result, index, final, state, cdp) => {
+      const { errors, ink, lines, early, captions } = await page.evaluate(checkChanges, { rules: changes, index, final, view });
+      if (captions.length) {
+        const session = cdp || await page.context().newCDPSession(page);
+        try {
+          for (const { selector, ordinal } of captions) {
+            if (!await captionVisible(page, session, selector, ordinal)) errors.push(selector + ' is not exposed after step ' + index);
+          }
+        } finally {
+          if (!cdp) await session.detach();
+        }
+      }
       if (lines.length) state.lines = lines;
       if (ink.length) {
         const image = PNG.sync.read(await readFile(join(dir, state.screen)));

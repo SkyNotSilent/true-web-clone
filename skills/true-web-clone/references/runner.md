@@ -70,6 +70,22 @@ With no explicit steps the motion run tries a wheel and reverse wheel on desktop
 - Open `experience.html` locally. Each pair shows two pre-input frames and samples during and after the action. Time is relative to input dispatch. `EXPERIENCE.json` includes frame times, capture latency, region, video clocks and issues. Large latency can miss fast effects. The sampled peak compares to the last pre-input frame, using a summed RGB difference above 72 on a sparse grid. Idle compares the two earlier frames. A local peak below 12% of a source peak of at least 0.3%, a greatly reduced transient or fewer advancing videos triggers review. These heuristics can misclassify independent motion. Check the visual result and the return state. Keep manual uncertainty explicit.
 - In this mode the preview preserves URL paths for captured hosts whose path sets do not overlap. This allows runtime texture lookups by pathname. Set `"preservePaths": false` to keep all external origins namespaced. Asset bytes in byte-counted framework data remain intact. A protected dependency or a dynamically constructed external URL may still fail offline.
 
+### Text that lets gestures through
+
+A heading above a canvas may intentionally use `pointer-events:none`. A pointer check will hit the canvas. Keep `exposed` for a control and use `caption` to check a separate, non-interactive text layer.
+
+```json
+[
+  { "click": "#start", "caption": { "selector": "main h1" }, "waitMs": 1600 },
+  { "caption": { "selector": ".rotator .second", "when": "during" }, "waitMs": 4000 },
+  { "click": "#home", "exposed": "#start", "caption": { "selector": ".welcome" } }
+]
+```
+
+Use a CSS selector for one text element. The default `when` is `end`. For `during`, at least one sample from the action onward must show the layer. The probe checks one text rectangle in the viewport using Chromium layout and paint order. It ignores empty transparent boxes and fully faded ancestors. It leaves page styles untouched and excludes interactive targets. The layout snapshot is processed in memory and discarded. Sampling can affect timing.
+
+This is a visibility estimate. Blending, translucent covers, complex clipping or words spanning several lines can confuse it. Very brief changes can fall between samples. Inspect the marked frames for wording, cropping and legibility. A single text rectangle cannot establish that every glyph was painted.
+
 ### Video after an interaction
 
 `playing` counts the players that advanced at any time during a step. A `video` requirement uses `playingAtEnd`. Each qualifying player must still be present and playing in the last sample. A pair of adjacent samples for the same player and source must show at least 25 ms of clock progress, with the later sample in the final 500 ms. This catches brief playback followed by a crash. Slow clocks, seeks and loops can affect these counts. Use a separate resting step after closing a panel to check the restored player.

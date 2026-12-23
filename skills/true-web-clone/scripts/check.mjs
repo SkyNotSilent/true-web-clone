@@ -273,6 +273,11 @@ export async function observe(browser, dir, plan, url, capture, sourceSkips = []
           if (step.during && !trace.frames.some(f => f.ms >= 0 && f.observed)) {
             result.gaps.push(id + ' target never exposed during sampled action');
           }
+          if (step.caption?.when === 'during') {
+            if (!trace.frames.some(f => f.ms >= 0 && f.caption)) result.gaps.push(id + ' caption never visible during sampled action');
+          } else if (step.caption && !trace.frames.at(-1).caption) {
+            result.gaps.push(id + ' caption not visible at the end');
+          }
           if (step.still && Math.max(trace.peak, trace.idle) >= .001) {
             result.gaps.push(id + ' region not still during observation');
           }
@@ -313,7 +318,7 @@ export async function observe(browser, dir, plan, url, capture, sourceSkips = []
         if (trace) state.trace = trace;
         result.states[id] = state;
         if (capture && (plan.experience || inspectOnly)) targets[id] = (await page.evaluate(inspectView, true)).targets;
-        if (inspectStep) await inspectStep(page, view, result, index, index === steps.length - 1, state);
+        if (inspectStep) await inspectStep(page, view, result, index, index === steps.length - 1, state, cdp);
         if (state.solid) result.gaps.push(id + ' solid-color first frame');
         if (step.scroll && state.y === 0) result.gaps.push(id + ' scroll stayed at top');
         if (plan.motion && state.motionRatio < 0.0005) result.gaps.push(id + ' motion below threshold');

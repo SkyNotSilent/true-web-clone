@@ -114,6 +114,10 @@ function show() {
       const frame = trace.frames.find(f => f.ms >= 0 && f.observed);
       stats.push(frame ? 'Target exposed at +' + frame.ms + ' ms' : 'Target never exposed');
     }
+    if (trace.checks.includes('caption')) {
+      const frame = trace.frames.find(f => f.ms >= 0 && f.caption);
+      stats.push(frame ? 'Text layer at +' + frame.ms + ' ms' : 'Text layer not confirmed');
+    }
     if (trace.checks.includes('still')) stats.push('Checking for stillness');
     if (trace.travel) stats.push('Travel ' + trace.travel.axis + ' ' +
       (trace.travel.delta === undefined ? 'unavailable' : Math.round(trace.travel.delta) + ' px'));

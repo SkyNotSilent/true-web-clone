@@ -14,7 +14,7 @@ const save = (file, value) => writeFile(file, JSON.stringify(value, null, 2) + '
 const colors = new Set(['color', 'background-color', 'border-color']);
 const lengths = new Set(['font-size', 'border-radius', 'letter-spacing']);
 const allowed = new Set(['selector', 'text', 'style', 'image', 'visibleOnly', 'after', 'matchText', 'timing',
-  'differenceBackdrop', 'preserveChildren', 'lineSelector', 'fitLines', 'keepColorOut']);
+  'differenceBackdrop', 'preserveChildren', 'lineSelector', 'fitLines', 'keepColorOut', 'wordSelector', 'colorWhen']);
 const rgb = hex => hex.slice(1).match(/../g).map(v => parseInt(v, 16));
 const hex = channels => '#' + channels.map(n => n.toString(16).padStart(2, '0')).join('');
 
@@ -63,6 +63,11 @@ function validate(rules) {
     if (rule.fitLines !== undefined && (typeof rule.fitLines !== 'boolean' || !rule.lineSelector)) {
       throw new Error('fitLines needs a boolean and a lineSelector');
     }
+    if (rule.wordSelector !== undefined && (typeof rule.wordSelector !== 'string' || !rule.wordSelector.trim() ||
+        rule.wordSelector.length > 1024 || !rule.matchText || !rule.text?.trim() || rule.lineSelector ||
+        rule.timing || rule.preserveChildren || rule.text.trim().split(/\s+/).length > rule.matchText.trim().split(/\s+/).length)) {
+      throw new Error('wordSelector needs matchText and a replacement that fits the existing words');
+    }
     if (rule.image !== undefined && (typeof rule.image !== 'string' || rule.image !== basename(rule.image) ||
         !/^[\w.-]+\.(png|webp|jpe?g)$/i.test(rule.image) || rule.text !== undefined)) {
       throw new Error('Use an adjacent PNG, JPEG or WebP file, without a path');
@@ -80,6 +85,10 @@ function validate(rules) {
         (key === 'font-weight' && /^[1-9]00$/.test(value))
       );
       if (!valid) throw new Error('Unsupported style ' + key + '. Check references/editing.md');
+    }
+    if (rule.colorWhen !== undefined && (!rule.style?.color || rule.differenceBackdrop || typeof rule.colorWhen !== 'string' ||
+        rule.colorWhen.length > 180 || !/^(?:[a-z][\w-]*)?(?:\.[a-z_][\w-]*|\[data-[\w-]+(?:="[\w-]+")?\])$/i.test(rule.colorWhen))) {
+      throw new Error('colorWhen needs a color and one ancestor class or data attribute without a blend override');
     }
     if (rule.differenceBackdrop !== undefined) {
       if (typeof rule.differenceBackdrop !== 'string' || !/^#[a-f0-9]{6}$/i.test(rule.differenceBackdrop) ||
@@ -180,7 +189,7 @@ async function variant(input, file, dest) {
 }
 
 function checkChanges({ rules, index, final, view }) {
-  const errors = [], ink = [], lines = [], early = [], captions = [];
+  const errors = [], ink = [], lines = [], early = [], captions = [], conditionalColors = [];
   const normalize = text => text.trim().replace(/\s+/g, ' ');
   function label(el) {
     const parts = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.data.trim());
@@ -197,7 +206,8 @@ function checkChanges({ rules, index, final, view }) {
     if (rule.visibleOnly) els = els.filter(visible);
     // A word splitter commonly leaves the full phrase as the accessible
     // name. Suggest a pre-split edit only. Verify the raw HTML before use.
-    if (!window.__next_f && rule.matchText && rule.text && !rule.timing && !rule.lineSelector && !rule.preserveChildren) {
+    if (!window.__next_f && rule.matchText && rule.text && !rule.timing && !rule.lineSelector &&
+        !rule.wordSelector && !rule.preserveChildren) {
       const old = normalize(rule.matchText);
       const original = els.filter(n => normalize(n.getAttribute('aria-label') || '') === old &&
         normalize(n.textContent) === old);
@@ -209,6 +219,19 @@ function checkChanges({ rules, index, final, view }) {
       }
     }
     if (rule.matchText) els = els.filter(n => {
+      if (rule.wordSelector) {
+        const slots = [...n.querySelectorAll(rule.wordSelector)];
+        const words = normalize(rule.text).split(' ');
+        if (slots.length !== normalize(rule.matchText).split(' ').length ||
+            (n.hasAttribute('aria-label') && normalize(n.getAttribute('aria-label')) !== normalize(rule.text)) ||
+            slots.map(s => s.textContent).join('').replace(/\s/g, '') !== n.textContent.replace(/\s/g, '')) return false;
+        return slots.every((slot, i) => {
+          if (i >= words.length) return !slot.textContent.trim();
+          const copies = [slot, ...slot.querySelectorAll('*')].filter(el => !el.children.length && el.textContent.trim());
+          return copies.some(visible) && copies.every(el => el.textContent.trim() === words[i]) &&
+            slot.textContent.replace(/\s/g, '') === words[i].repeat(copies.length);
+        });
+      }
       const values = rule.preserveChildren ? [label(n)?.data ?? ''] : [n.textContent, n.innerText || ''];
       return values.some(value => normalize(value) === normalize(rule.text ?? rule.matchText));
     });
@@ -256,7 +279,7 @@ function checkChanges({ rules, index, final, view }) {
       lines.push({ selector: rule.selector, count: rows.length, slots: slots.length, boxes });
     } else if (rule.preserveChildren) {
       if (target.data.trim() !== rule.text.trim()) fail('direct label not applied');
-    } else if (rule.text !== undefined) {
+    } else if (rule.text !== undefined && !rule.wordSelector) {
       const split = rule.timing === 'before' && [el.textContent, el.innerText || ''].some(str =>
         normalize(str) === normalize(rule.text));
       if (!split && (el.children.length || el.textContent !== rule.text)) fail('text not applied');
@@ -267,7 +290,13 @@ function checkChanges({ rules, index, final, view }) {
     for (const [key, value] of Object.entries(rule.style || {})) {
       const expected = document.createElement('div').style;
       expected.setProperty(key, value);
-      if (el.style.getPropertyValue(key) !== expected.getPropertyValue(key)) fail('style mismatch for ' + key);
+      if (key === 'color' && rule.colorWhen) {
+        const active = !!el.parentElement?.closest(rule.colorWhen);
+        const computed = getComputedStyle(el).color;
+        conditionalColors.push({ selector: rule.selector, active, computed });
+        if (!active) continue;
+        if (computed !== expected.color) fail('conditional color mismatch');
+      } else if (el.style.getPropertyValue(key) !== expected.getPropertyValue(key)) fail('style mismatch for ' + key);
       if (key !== 'color') continue;
       if (!el.textContent.trim()) {
         if (rule.keepColorOut) fail('keepColorOut requires a text target');
@@ -289,7 +318,7 @@ function checkChanges({ rules, index, final, view }) {
         box: [r.left / innerWidth, r.top / innerHeight, r.right / innerWidth, r.bottom / innerHeight] });
     }
   }
-  return { errors, ink, lines, early, captions };
+  return { errors, ink, lines, early, captions, conditionalColors };
 }
 
 // Relative luminance for sRGB. A dominant screenshot color is only a hint
@@ -363,7 +392,9 @@ async function verify(dir) {
     preview = await serve(dir);
     const suggestions = [], advice = [];
     const check = async (page, view, result, index, final, state, cdp) => {
-      const { errors, ink, lines, early, captions } = await page.evaluate(checkChanges, { rules: changes, index, final, view });
+      const { errors, ink, lines, early, captions, conditionalColors } =
+        await page.evaluate(checkChanges, { rules: changes, index, final, view });
+      if (conditionalColors.length) state.conditionalColors = conditionalColors;
       if (captions.length) {
         const session = cdp || await page.context().newCDPSession(page);
         try {
@@ -391,7 +422,7 @@ async function verify(dir) {
         const { targets } = await page.evaluate(inspectView, true);
         const split = early.map(({ selector, ...edit }) => ({ selector, edit }));
         for (const { edit, selector } of [...split, ...targets]) {
-          if (!edit?.lineSelector && !edit?.preserveChildren && !edit?.timing) continue;
+          if (!edit?.lineSelector && !edit?.wordSelector && !edit?.preserveChildren && !edit?.timing) continue;
           if (suggestions.some(s => s.selector === selector && s.matchText === edit.matchText)) continue;
           suggestions.push({ view, index, selector, ...edit });
           if (suggestions.length === 8) break;
@@ -399,6 +430,15 @@ async function verify(dir) {
       }
     };
     const local = await observe(browser, dir, plan, preview.url, null, skipped, check);
+    for (const { selector, colorWhen } of changes) {
+      if (!colorWhen) continue;
+      for (const view of ['desktop', 'mobile']) {
+        const checks = Object.entries(local.states).filter(([key]) => key.startsWith(view + '-'))
+          .flatMap(([, s]) => s.conditionalColors || []).filter(probe => probe.selector === selector);
+        if (!checks.some(probe => probe.active)) local.gaps.push(view + ' ' + selector + ' never checked in ' + colorWhen);
+        if (!checks.some(probe => !probe.active)) advice.push(view + ' ' + selector + ' also check the other theme.');
+      }
+    }
     const issues = [...new Set([...local.gaps, ...local.failed, ...local.errors])];
     let originalStatus;
     if (plan.experience) {
@@ -436,10 +476,10 @@ async function main() {
   const dir = values.verify ? resolve(values.verify) : await variant(...args, values.out);
   const report = await verify(dir);
   await save(join(dir, 'EDIT-REPORT.json'), report);
-  if (report.advice?.length) console.error('Readability check in EDIT-REPORT.json. ' + report.advice[0]);
+  if (report.advice?.length) console.error('See advice in EDIT-REPORT.json. ' + report.advice[0]);
   if (report.suggestions?.length) {
     console.error('Check suggestions in EDIT-REPORT.json for nested labels. Use selector, matchText and the suggested ' +
-      'lineSelector, preserveChildren or timing only after checking the source markup and both layouts.');
+      'lineSelector, wordSelector, preserveChildren or timing only after checking the source markup and both layouts.');
   }
   console.log(JSON.stringify({ dir, status: report.status, issues: report.issues?.length, reason: report.reason }));
   process.exitCode = { PASS: 0, REVIEW: 2, BLOCKED: 1 }[report.status];

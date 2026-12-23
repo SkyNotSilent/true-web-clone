@@ -328,6 +328,48 @@ test('caption visibility respects inset clips on a cover, its ancestors and the 
   assert.equal(await probe(), true);
 });
 
+test('sample more than one word through faint decoration but reject a solid cover', async t => {
+  const { captionVisible, launch } = await import('../skills/true-web-clone/scripts/experience.mjs');
+  const browser = await launch({});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const cdp = await page.context().newCDPSession(page);
+  await page.setContent(`<style>
+    body,p{margin:0}p{pointer-events:none}span{display:inline-block;width:130px;line-height:50px}
+    canvas,aside{position:fixed;inset:0;pointer-events:none;background:#000}
+    canvas{width:100%;height:100%;opacity:.08}aside{width:128px}
+  </style><p><span>Local</span><span>studio</span><span>guide</span></p><canvas></canvas><aside></aside>`);
+  const visible = () => captionVisible(page, cdp, 'p');
+  assert.equal(await visible(), true);
+  await page.locator('aside').evaluate(n => n.style.width = '100%');
+  assert.equal(await visible(), false);
+  await page.locator('aside').evaluate(n => n.remove());
+  await page.locator('canvas').evaluate(n => n.style.opacity = '0.96');
+  assert.equal(await visible(), false);
+  await page.locator('canvas').evaluate(n => n.style.cssText = 'opacity:0.08;backdrop-filter:blur(20px)');
+  assert.equal(await visible(), false);
+});
+
+test('suggest word groups for stacked labels and inline reveals without guessing at controls', async t => {
+  const { launch } = await import('../skills/true-web-clone/scripts/experience.mjs');
+  const { inspectView } = await import('../skills/true-web-clone/scripts/discover.mjs');
+  const browser = await launch({});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const stacked = '<span class="piece"><i>Cold</i><b>Cold</b></span> <span class="piece"><i>air</i><b>air</b></span>';
+  await page.setContent(`<style>i{position:absolute;opacity:0}</style>
+    <h1 id="label" aria-label="Cold air">` + stacked + `</h1>
+    <p id="passive" style="pointer-events:none"><span><b class="slice">First</b></span> <span><b class="slice">light</b></span></p>
+    <button aria-label="Cold air">` + stacked + `</button>
+    <p id="bad" aria-label="Cold air">` + stacked.replace('Cold', 'Warm') + `</p>`);
+  const { targets } = await page.evaluate(inspectView, true);
+  const words = targets.filter(n => n.edit?.wordSelector);
+  assert.deepEqual(words.map(n => n.edit), [
+    { wordSelector: '.piece', matchText: 'Cold air' }, { wordSelector: '.slice', matchText: 'First light' }
+  ]);
+  assert.ok(words.every(n => !n.selector.includes('aria-label')), 'selector must survive accessible-name changes');
+});
+
 test('check a paused area separately from a changing label and a covered intermediate state', async t => {
   const { plan, out } = await source(t, `<!doctype html><meta name="viewport" content="width=device-width">
     <style>body{margin:0}main{height:55vh;background:#123;animation:change .38s infinite alternate}

@@ -354,17 +354,17 @@ function outsideInset(clip, [left, top, width, height], x, y) {
 // A faded section or the empty wrapper around the next animated word can
 // still be topmost in hit testing. Use the paint order and overflow clips
 // for non-interactive text. Discard the in-memory layout after each probe.
-async function frontText(cdp, point) {
+async function frontText(cdp, points) {
   const { documents: [doc], strings } = await cdp.send('DOMSnapshot.captureSnapshot', {
     includePaintOrder: true,
-    computedStyles: ['opacity', 'visibility', 'overflow-x', 'overflow-y', 'background-color', 'background-image', 'color', 'clip-path']
+    computedStyles: ['opacity', 'visibility', 'overflow-x', 'overflow-y', 'background-color', 'background-image',
+      'color', 'clip-path', 'pointer-events', 'backdrop-filter']
   });
   const { layout, nodes } = doc;
-  const x = point.x + doc.scrollOffsetX, y = point.y + doc.scrollOffsetY;
   const byNode = new Map(layout.nodeIndex.map((node, i) => [node, i]));
   const css = (i, key) => strings[layout.styles[i][key]];
   const inside = (v, a, w) => v >= a && v < a + w;
-  function clipped(node) {
+  function clipped(node, x, y) {
     for (let n = node; n >= 0; n = nodes.parentIndex[n]) {
       const i = byNode.get(n);
       if (i === undefined || !layout.styles[i].length) continue;
@@ -376,27 +376,39 @@ async function frontText(cdp, point) {
     }
     return false;
   }
-  let order = -1, textId;
-  for (const [i, node] of layout.nodeIndex.entries()) {
-    const [left, top, width, height] = layout.bounds[i];
-    if (layout.paintOrders[i] < order || !inside(x, left, width) || !inside(y, top, height) ||
-        css(i, 1) !== 'visible' || clipped(node)) continue;
-    const name = strings[nodes.nodeName[node]];
-    const text = name === '#text';
-    if (text) {
-      if (!strings[layout.text[i]]?.trim() || css(i, 6) === 'rgba(0, 0, 0, 0)') continue;
-    } else if (css(i, 4) === 'rgba(0, 0, 0, 0)' && css(i, 5) === 'none' &&
-        !/^(CANVAS|IMG|VIDEO|IFRAME|OBJECT|EMBED|SVG)$/i.test(name)) continue;
-    order = layout.paintOrders[i];
-    textId = text ? nodes.backendNodeId[node] : undefined;
-  }
-  return textId;
+  return points.map(point => {
+    const x = point.x + doc.scrollOffsetX, y = point.y + doc.scrollOffsetY;
+    let order = -1, textId, decoration = 0;
+    for (const [i, node] of layout.nodeIndex.entries()) {
+      const [left, top, width, height] = layout.bounds[i];
+      if (layout.paintOrders[i] < order || !inside(x, left, width) || !inside(y, top, height) ||
+          css(i, 1) !== 'visible' || clipped(node, x, y)) continue;
+      const name = strings[nodes.nodeName[node]];
+      const text = name === '#text';
+      if (text) {
+        if (!strings[layout.text[i]]?.trim() || css(i, 6) === 'rgba(0, 0, 0, 0)') continue;
+      } else {
+        if (css(i, 4) === 'rgba(0, 0, 0, 0)' && css(i, 5) === 'none' && css(i, 9) === 'none' &&
+            !/^(CANVAS|IMG|VIDEO|IFRAME|OBJECT|EMBED|SVG)$/i.test(name)) continue;
+        // Allow a faint, non-interactive texture above the text. Keep a
+        // conservative total cap for stacked layers and reject backdrop blur.
+        const opacity = Number(css(i, 0));
+        if (css(i, 8) === 'none' && css(i, 9) === 'none' && opacity <= .1 && decoration + opacity <= .1) {
+          decoration += opacity;
+          continue;
+        }
+      }
+      order = layout.paintOrders[i];
+      textId = text ? nodes.backendNodeId[node] : undefined;
+    }
+    return textId;
+  });
 }
 
-// A caption check only samples one text rectangle. Preserve strict hit
-// testing for controls, gestures, exposed and dismissed.
+// Sample up to three distinct text rectangles in one snapshot. Preserve
+// strict hit testing for controls, gestures, exposed and dismissed.
 export async function captionVisible(page, cdp, selector, ordinal) {
-  const point = await page.evaluate(({ selector, ordinal }) => {
+  const points = await page.evaluate(({ selector, ordinal }) => {
     const controls = 'button,a,input,select,textarea,summary,[role=button],[role=link],[tabindex],[contenteditable]';
     const nodes = document.querySelectorAll(selector);
     if (ordinal === undefined && nodes.length !== 1) return null;
@@ -404,6 +416,7 @@ export async function captionVisible(page, cdp, selector, ordinal) {
     if (!node || node.closest(controls) || node.querySelector(controls)) return null;
     const tree = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
+    const points = [];
     while (tree.nextNode()) {
       const text = tree.currentNode;
       if (!text.data.trim() || !text.parentElement.checkVisibility({
@@ -414,28 +427,34 @@ export async function captionVisible(page, cdp, selector, ordinal) {
         const left = Math.max(0, r.left), right = Math.min(innerWidth, r.right);
         const top = Math.max(0, r.top), bottom = Math.min(innerHeight, r.bottom);
         if (right - left >= 1 && bottom - top >= 1) {
-          return { x: Math.floor((left + right) / 2), y: Math.floor((top + bottom) / 2) };
+          const x = Math.floor((left + right) / 2), y = Math.floor((top + bottom) / 2);
+          if (!points.some(p => p.x === x && p.y === y)) points.push({ x, y });
+          if (points.length === 3) return points;
         }
       }
     }
+    return points;
   }, { selector, ordinal });
-  if (!point) return false;
-  const backendNodeId = await frontText(cdp, point);
-  if (!backendNodeId) return false;
-  // A rotating label can disappear between the snapshot and this lookup.
-  const resolved = await cdp.send('DOM.resolveNode', { backendNodeId }).catch(() => null);
-  const objectId = resolved?.object?.objectId;
-  if (!objectId) return false;
-  try {
-    const { result } = await cdp.send('Runtime.callFunctionOn', {
-      objectId, returnByValue: true,
-      functionDeclaration: 'function(css, i) { return window === top && document.querySelectorAll(css)[i]?.contains(this) }',
-      arguments: [{ value: selector }, { value: ordinal ?? 0 }]
-    });
-    return result.value === true;
-  } finally {
-    await cdp.send('Runtime.releaseObject', { objectId });
+  if (!points?.length) return false;
+  let hits = 0;
+  for (const backendNodeId of await frontText(cdp, points)) {
+    if (!backendNodeId) continue;
+    // A rotating label can disappear between the snapshot and this lookup.
+    const resolved = await cdp.send('DOM.resolveNode', { backendNodeId }).catch(() => null);
+    const objectId = resolved?.object?.objectId;
+    if (!objectId) continue;
+    try {
+      const { result } = await cdp.send('Runtime.callFunctionOn', {
+        objectId, returnByValue: true,
+        functionDeclaration: 'function(css, i) { return window === top && document.querySelectorAll(css)[i]?.contains(this) }',
+        arguments: [{ value: selector }, { value: ordinal ?? 0 }]
+      });
+      if (result.value === true && ++hits * 2 >= points.length) return true;
+    } finally {
+      await cdp.send('Runtime.releaseObject', { objectId });
+    }
   }
+  return false;
 }
 
 export async function traceInput(page, cdp, dir, name, step, run, entrance = false) {

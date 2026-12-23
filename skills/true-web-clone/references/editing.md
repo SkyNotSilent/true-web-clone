@@ -49,10 +49,35 @@ Inspect both the initial markup and the visible result. These are optional rule 
 - For a much shorter paragraph inside equal-width, block-level rows, try `"fitLines":true`. It estimates how many lines will fit and balances the words across that many. Unused rows keep their nodes and listeners with empty text. Check the `count` of filled lines, total `slots`, rendered widths and font sizes in `lines`. Inspect both layouts for fixed-height gaps, clipping, overlaps and moved controls. Recheck on return. Use the default for headings with deliberate breaks, mixed styles or different row widths. If the text is too long, shorten it or edit the layout directly.
 - For a label beside an icon, counter or animated underline, `preserveChildren: true` targets one nonblank direct text node. It keeps surrounding spaces, elements and listeners intact. `matchText` then refers only to the label. No direct label or several labels require a more precise selector. CSS still cascades to children, so inspect neighboring colors and exercise the control again.
 - `after` schedules verification. Count the steps for that viewport only, starting at 1. Zero is the initial page. Use a number, an array of up to 64 unique indexes, or both viewport names. For instance, `"after":{"desktop":[0,5],"mobile":[0,7]}` rechecks the initial label on return. This changes **when to check** the target. Edits still apply when the target is available. Check the open panel in the report and close it again.
-- At later steps the editor checks the center of the visible part of the target. For passive text with `pointer-events:none` over a canvas it checks a text rectangle in [paint order](runner.md#text-that-lets-gestures-through) without changing page styles. Controls still need a real hit target. Check masks, transparent overlays and each return state visually.
+- At later steps the editor checks the center of the visible part of the target. For passive text with `pointer-events:none` over a canvas it samples up to three text rectangles in [paint order](runner.md#text-that-lets-gestures-through) without changing page styles. Controls still need a real hit target. Check masks, transparent overlays and each return state visually.
 - `timing: "before"` can edit a plain text leaf near the end of HTML parsing, before deferred animation code splits it into words. When the report suggests this option, confirm the selector and phrase are present in the saved HTML before splitting. Avoid this mode for hydrating components. Never strip nested markup to force a match. For a rotating phrase, check an entire cycle, including its accessible name and adjacent phrases. A match in a clipped element does not prove that it ever appeared.
 - Check the recorded `ink` in `EDIT-REPORT.json` for requested text colors. The checker looks for at least three pixels in the text bounds within 24 channel levels of the target. This can flag very thin text. A matching background can also fool the check. Inspect the actual frame.
 - When a single `mix-blend-mode: difference` layer changes the visible color on a stable flat background, inspect the reported `backgroundHint` (median RGB of the text box). Verify the background at both widths. You can specify `"differenceBackdrop": "#ffffff"` alongside `"style": {"color":"#2255cc"}` to compensate the glyph fill for that backdrop. Verify the resulting ink in a fresh variant. Do not use this on photos, varying backgrounds or other blend modes. Unreachable colors are rejected.
+
+## Change an animated title in one theme
+
+Suppose a title reveals each word independently. Each `.word` wrapper contains a base layer and a highlight, both with the same text. In the example, the first click changes the theme and the second restores it.
+
+```json
+[
+  {
+    "selector": "h1",
+    "matchText": "Read the room",
+    "wordSelector": ".word",
+    "text": "Field notes",
+    "style": { "color": "#ffd966" },
+    "colorWhen": "html[data-scheme=\"night\"]",
+    "after": [0, 1, 2]
+  }
+]
+```
+
+Use a stable parent selector. Its `aria-label` will change if it matches the original phrase. Do not use that name as the selector. Check the real label and its surroundings again after the animation completes. Review any separate navigation copy, alternative text, translations and metadata. The rule only edits the named element.
+
+- `wordSelector` selects **one group per original word**, in order, up to 64 groups. Each group may be a single plain leaf or contain up to four identical text leaves. Whitespace separates words. The original phrase in `matchText` is required. Keep the replacement within the available word count. Surplus slots become empty and keep their animation nodes. Check spacing and wrapping at both widths.
+- If the group includes a control, inconsistent layers, a different accessible name or extra words, use a narrower target. Keep `lineSelector` for wrapped lines and `preserveChildren` for a single direct text node. Do not combine either with `wordSelector`.
+- `colorWhen` limits only `style.color` to descendants of one matching ancestor. Supply a single class such as `.night` or a data attribute such as `[data-mode="night"]`, optionally preceded by a tag name. The page controls the color outside that state. Other edits still apply in both themes. This option cannot be combined with `differenceBackdrop`.
+- Schedule `after` to include a visit to each theme and the return. `conditionalColors` in `EDIT-REPORT.json` records the state and computed color. The active theme also gets a painted-pixel check. Missing all active checks at either width flags the edit for review. If the initial theme varies with local time, target the same toggle in either state and confirm the actual result on screen.
 
 ## Keep a color change local
 

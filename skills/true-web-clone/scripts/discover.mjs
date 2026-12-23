@@ -79,6 +79,25 @@ export function inspectView(includeTargets = false) {
   if (includeTargets) {
     const normalize = value => value.trim().replace(/\s+/g, ' ');
     const plain = el => [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.data.trim());
+    // Try a common class on leaves, then on the wrapper shared by a
+    // foreground and highlight. An accessible label must agree with them.
+    function wordHint(el, rows) {
+      const matchText = normalize(el.getAttribute('aria-label') || el.textContent);
+      const words = matchText.split(' ');
+      if (words.length < 2 || words.length > 64 || rows.length < words.length ||
+          el.querySelector('[aria-label]') || !rows[0]) return;
+      for (const start of [rows[0], rows[0].parentElement]) {
+        if (start === el) continue;
+        for (const name of start.classList) {
+          const wordSelector = '.' + CSS.escape(name);
+          const groups = [...el.querySelectorAll(wordSelector)];
+          if (groups.length !== words.length) continue;
+          const layers = groups.map(g => rows.filter(n => g.contains(n)));
+          if (layers.flat().length === rows.length && layers.every((copies, i) => copies.length && copies.length <= 4 &&
+              copies.every(n => n.textContent.trim() === words[i]))) return { wordSelector, matchText };
+        }
+      }
+    }
     // Derive a hint from the rendered structure, without mutating the page.
     // Individual line numbers will differ at other viewport widths.
     function editHint(el) {
@@ -90,10 +109,13 @@ export function inspectView(includeTargets = false) {
       if (direct.length || el.textContent.length > 800 || el.closest('button,a,[role=button]') ||
           el.querySelector('button,a,svg,script,style,input,select,textarea,[role=button]')) return;
       const rows = [...el.querySelectorAll('*')].filter(n => !n.children.length && plain(n).length === 1);
-      if (!rows.length || rows.length > 32 ||
+      if (!rows.length || rows.length > 128 ||
           normalize(rows.map(n => n.textContent).join('')).replace(/\s/g, '') !== el.textContent.replace(/\s/g, '')) return;
       const boxes = rows.map(n => n.getBoundingClientRect());
-      if (boxes.some((box, i) => !box.width || !box.height || (i && box.y < boxes[i - 1].y + boxes[i - 1].height * .5))) return;
+      if (boxes.some((box, i) => !box.width || !box.height || (i && box.y < boxes[i - 1].y + boxes[i - 1].height * .5))) {
+        return wordHint(el, rows);
+      }
+      if (rows.length > 32) return;
       const first = rows[0];
       const candidates = [
         ...first.getAttributeNames().filter(k => k.startsWith('data-')).map(k => '[' + CSS.escape(k) + ']'),
@@ -117,15 +139,20 @@ export function inspectView(includeTargets = false) {
     }
     for (const el of elements) {
       if (targets.length >= 36) break;
-      if (groups.some(n => n.contains(el)) || el.closest('form,[inert],:disabled,[contenteditable]') ||
-          el.form || !exposed(el)) continue;
+      if (groups.some(n => n.contains(el)) || el.closest('form,[inert],:disabled,[contenteditable]') || el.form) continue;
+      const hit = exposed(el);
+      if (!hit && (getComputedStyle(el).pointerEvents !== 'none' || !el.checkVisibility({
+        opacityProperty: true, visibilityProperty: true
+      }) || !el.getClientRects().length || !el.matches('h1,h2,h3,p,div,span') ||
+          el.closest('button,a,[role=button]'))) continue;
       const aria = el.getAttribute('aria-label');
       const label = (aria || el.innerText || el.title || '').trim().replace(/\s+/g, ' ').slice(0, 160);
       if (!label) continue;
       const edit = editHint(el);
+      if (!hit && !edit?.wordSelector) continue;
       if (!el.matches(main) && !edit) continue;
-      if (edit?.lineSelector) groups.push(el);
-      const attr = aria && el.localName + '[aria-label="' + CSS.escape(aria) + '"]';
+      if (edit?.lineSelector || edit?.wordSelector) groups.push(el);
+      const attr = aria && !edit?.wordSelector && el.localName + '[aria-label="' + CSS.escape(aria) + '"]';
       const selector = attr && document.querySelectorAll(attr).length === 1 ? attr :
         el.localName === 'h1' && document.querySelectorAll('h1').length === 1 ? 'h1' : path(el);
       targets.push({ tag: el.localName, label, selector, leaf: !el.children.length, ...(edit && { edit }) });

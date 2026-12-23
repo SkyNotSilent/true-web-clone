@@ -11,6 +11,8 @@ Work on the requested public page in a fresh browser context. Keep third-party f
 
 Write down the user’s route, the input at each width and the **visible result**. Include how to get back. A photo moving on a timer cannot establish that dragging worked. A downloaded movie cannot establish that it played. A panel present in HTML can still be covered. Separate the original, the edit and the actions to repeat on both.
 
+Check the initial state on every run. Location, local time, theme and reduced-motion settings may change it. A short swipe can advance one item while a long swipe skips several. Name the item to reach and the one to return to. Inspect the new controls after a transition. A return path may require opening a menu and choosing a destination.
+
 ## Capture
 
 Set `SKILL_DIR` to this folder. With Node 20+, run `npm ci --prefix "$SKILL_DIR"` and `npm run browser --prefix "$SKILL_DIR"` once if needed. Work in the user's directory.
@@ -35,6 +37,7 @@ Read the final JSON line for the directory. A run returning 2 has evidence to in
 Preserve the original. Read `TARGETS.json` for both widths at the step where each label appears. Look for the `edit` hint on the matching heading or paragraph. Combine its fields with the parent `selector` and your new `text` or `style`. Check the selector against the settled DOM. See [editing.md](references/editing.md). For visual exploration, `node "$SKILL_DIR/scripts/edit.mjs" --studio "$DIR"` opens a local editor.
 
 - Use `matchText` and `visibleOnly` for responsive duplicates, `after` for hidden targets and `preserveChildren:true` for a single label beside an icon or underline. Use `"after":[0,4]` to check the same label at load and again after step 4.
+- For an animated word reveal, try `wordSelector` with the original `matchText`. It can update multiple painted copies of a word and a matching accessible name. For a color limited to one theme, use `colorWhen` and check both themes. Prefer a JSON file that the editor can apply to a fresh copy. Test a second wording from the same original before claiming the handoff is reusable.
 - For animated lines, target the parent and set `lineSelector` to the repeated text leaf selector, e.g. `".row"`. One rule works across row counts. Keep the animation wrappers. For shorter paragraphs in equal-width block rows try `fitLines:true`. Recheck for sparse lines and clipping at both widths. Use `timing:"before"` only for plain markup split later without framework hydration.
 
 Run `node "$SKILL_DIR/scripts/edit.mjs" "$DIR" edits.json --out "$NEW_DIR"`. If text fails to apply, read `suggestions` in `EDIT-REPORT.json` before retrying. Check the original label and both layouts. Keep only the fields that belong to an edit rule.

@@ -180,6 +180,39 @@ function applyChanges(changes) {
     }
     return true;
   }
+  // Some text effects paint each word twice (for example a base and a
+  // highlight). Only change complete, unambiguous groups of plain leaves.
+  function wordLayers(el, rule) {
+    const protectedNodes = 'a,button,form,input,textarea,select,[role=button],[contenteditable],script,style,svg,template';
+    if (el.closest(protectedNodes) || el.querySelector(protectedNodes + ',[aria-label]')) return;
+    const original = normalize(rule.matchText);
+    const words = original.split(' ');
+    const slots = [...el.querySelectorAll(rule.wordSelector)];
+    if (slots.length !== words.length || slots.length > 64 ||
+        (el.hasAttribute('aria-label') && normalize(el.getAttribute('aria-label')) !== original)) return;
+    const groups = slots.map(n => [n, ...n.querySelectorAll('*')]
+      .filter(node => !node.children.length && node.textContent.trim()).map(label));
+    if (groups.some((group, i) => !group.length || group.length > 4 ||
+        group.some(node => !node || node.data.trim() !== words[i]))) return;
+    const leaves = groups.flat();
+    if (new Set(leaves).size !== leaves.length ||
+        leaves.map(n => n.data.trim()).join('') !== el.textContent.replace(/\s/g, '')) return;
+    return groups;
+  }
+  // Use a native descendant rule so a theme switch immediately gives the
+  // page its own color back, even after the bounded observer has stopped.
+  const tints = new Map();
+  function tint(el, rule) {
+    if (!tints.has(rule)) {
+      const attribute = 'data-twc-tint-' + crypto.randomUUID();
+      const sheet = new CSSStyleSheet();
+      sheet.insertRule(rule.colorWhen + ' [' + attribute + '] { color: ' + rule.style.color + ' !important }');
+      document.adoptedStyleSheets.push(sheet);
+      tints.set(rule, attribute);
+    }
+    const attribute = tints.get(rule);
+    if (!el.hasAttribute(attribute)) el.setAttribute(attribute, '');
+  }
   const matched = new WeakMap();
   const apply = (early = false) => {
     for (const rule of changes) {
@@ -188,6 +221,7 @@ function applyChanges(changes) {
       if (rule.visibleOnly) nodes = nodes.filter(n => n.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
       const target = n => rule.preserveChildren ? label(n) : n;
       if (rule.matchText) nodes = nodes.filter(n => {
+        if (rule.wordSelector) return matched.get(n) === rule || wordLayers(n, rule);
         const value = target(n);
         return value && (matched.get(value) === rule || [value.textContent, rule.preserveChildren ? '' : n.innerText || '']
           .some(v => normalize(v) === normalize(rule.matchText)));
@@ -201,9 +235,21 @@ function applyChanges(changes) {
       // labels (e.g. an Open button legitimately becoming Close).
       const first = !seen.has(value);
       if (rule.lineSelector && !writeLines(el, rule)) continue;
+      if (rule.wordSelector) {
+        const groups = wordLayers(el, rule);
+        if (!groups) continue;
+        const words = normalize(rule.text).split(' ');
+        groups.forEach((group, i) => {
+          for (const node of group) {
+            const next = node.data.replace(/\S+/, () => words[i] ?? '');
+            if (next !== node.data) node.data = next;
+          }
+        });
+        if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', normalize(rule.text));
+      }
       if (rule.matchText) matched.set(value, rule);
       if (!seen.has(value)) seen.set(value, value.textContent);
-      if (!rule.lineSelector && rule.text !== undefined && (rule.preserveChildren || !el.children.length) &&
+      if (!rule.lineSelector && !rule.wordSelector && rule.text !== undefined && (rule.preserveChildren || !el.children.length) &&
           value.textContent === seen.get(value)) {
         const replacement = rule.preserveChildren
           ? value.textContent.replace(/\S(?:[\s\S]*\S)?/, () => rule.text)
@@ -211,6 +257,7 @@ function applyChanges(changes) {
         if (value.textContent !== replacement) value.textContent = replacement;
       }
       for (const [key, value] of Object.entries(rule.style || {})) {
+        if (key === 'color' && rule.colorWhen) { tint(el, rule); continue; }
         if (first || el.style.getPropertyPriority(key) !== 'important') el.style.setProperty(key, value, 'important');
       }
       if (rule.fill && (first || el.style.getPropertyPriority('-webkit-text-fill-color') !== 'important')) {

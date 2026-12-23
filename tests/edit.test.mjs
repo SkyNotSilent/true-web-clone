@@ -133,6 +133,74 @@ test('passive text above a canvas is visible but a covered label and an inert bu
   assert.ok(!issues.some(s => s.includes('Probe changed')), JSON.stringify(issues));
 });
 
+test('the same word edit preserves animation layers, accessible text and theme changes', async t => {
+  const { base, out, apply } = await setup(t);
+  const layers = ['Read', 'the', 'room'].map(word =>
+    `<span class="segment"><i aria-hidden="true">` + word +
+    `</i><b aria-hidden="true">` + word + `</b></span>`).join(' ');
+  const source = `<!doctype html><html data-scheme="night"><body>
+    <style>h1{color:#283747}h1 i{position:absolute;opacity:0}</style>
+    <h1 aria-label="Read the room">` + layers + `</h1>
+    <button id="open" onclick="document.documentElement.dataset.scheme='day'">Day</button>
+    <button id="back" onclick="document.documentElement.dataset.scheme='night'">Night</button>
+    <script>window.first = document.querySelector('h1 i')</script>`;
+  await writeFile(join(base, 'index.html'), source);
+  const manifest = JSON.parse(await readFile(join(base, 'ASSETS.json')));
+  manifest.plan.steps = [{ click: '#open', waitMs: 160 }, { click: '#back', waitMs: 160 }];
+  await writeFile(join(base, 'ASSETS.json'), JSON.stringify(manifest));
+  const rule = { selector: 'h1', wordSelector: '.segment', matchText: 'Read the room',
+    text: 'Field notes', style: { color: '#136a48' }, colorWhen: 'html[data-scheme="night"]', after: [0, 1, 2] };
+  assert.equal(JSON.parse((await apply([rule])).stdout).status, 'PASS');
+  const { local } = JSON.parse(await readFile(join(out, 'EDIT-REPORT.json')));
+  for (const view of ['desktop', 'mobile']) {
+    const states = [0, 1, 2].map(step => local.states[view + '-' + step]);
+    assert.deepEqual(states.map(s => s.conditionalColors[0].active), [true, false, true]);
+    assert.equal(states[1].conditionalColors[0].computed, 'rgb(40, 55, 71)');
+    assert.ok(states[2].ink[0].matchingPixels > 3);
+  }
+  assert.equal(await readFile(join(out, 'index.html'), 'utf8'), source);
+  const { server, url } = await serve(out);
+  t.after(() => server.close());
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.getByRole('heading', { name: 'Field notes', exact: true }).waitFor({ timeout: 2400 });
+  assert.equal(await page.evaluate(() => window.first === document.querySelector('h1 i')), true);
+  assert.deepEqual(await page.locator('h1 i, h1 b').allTextContents(), ['Field','Field','notes','notes','','']);
+  await page.locator('#open').click();
+  assert.equal(await page.locator('h1').evaluate(n => getComputedStyle(n).color), 'rgb(40, 55, 71)');
+  await page.locator('#back').click();
+  assert.equal(await page.locator('h1').evaluate(n => getComputedStyle(n).color), 'rgb(19, 106, 72)');
+});
+
+test('word edits decline mixed content and stale labels, conditional colors require both states', async t => {
+  const { base, out, apply } = await setup(t);
+  const words = { selector: 'h1', matchText: 'High tide', text: 'Low water', wordSelector: '.word' };
+  for (const bad of [{ matchText: '' }, { wordSelector: '' }, { text: 'Too many words' }, { lineSelector: '.line' }]) {
+    await assert.rejects(apply([{ ...words, ...bad }]), /wordSelector|matchText/);
+  }
+  for (const colorWhen of ['.night, body', 'html{}', 'a:visited', '[style]', true]) {
+    await assert.rejects(apply([{ selector:'h1', style:{ color:'#112233' }, colorWhen }]), /colorWhen/);
+  }
+  const block = '<span class="word">High</span> <span class="word">tide</span>';
+  await writeFile(join(base, 'index.html'), html.replace('<h1>Original</h1>',
+    '<h1>' + block + '<button>Go</button></h1><h2 aria-label="Wind">' + block +
+    '</h2><h3><span class="word"><b>High</b><b>Other</b></span> <span class="word">tide</span></h3>'));
+  await assert.rejects(apply([words, { ...words, selector: 'h2' }, { ...words, selector: 'h3' },
+    { selector:'#open', colorWhen: '.night', style:{ color:'#112233' } }]), e => e.code === 2);
+  const { issues } = JSON.parse(await readFile(join(out, 'EDIT-REPORT.json')));
+  for (const key of ['h1', 'h2', 'h3', '#open']) assert.ok(issues.some(x => x.includes(key)), key);
+  const { server, url } = await serve(out);
+  t.after(() => server.close());
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.waitForTimeout(250);
+  assert.deepEqual(await page.locator('h1,h2,h3').allTextContents(), ['High tideGo', 'High tide', 'HighOther tide']);
+});
+
 test('reject unsupported CSS, image traversal, symlink escape and nested output', async t => {
   const { apply, base, root } = await setup(t);
   await assert.rejects(apply([{selector:'h1', style:{background:'url(https://example.org)'}}]), /Unsupported style/);

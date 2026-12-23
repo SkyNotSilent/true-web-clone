@@ -82,9 +82,9 @@ A heading above a canvas may intentionally use `pointer-events:none`. A pointer 
 ]
 ```
 
-Use a CSS selector for one text element. The default `when` is `end`. For `during`, at least one sample from the action onward must show the layer. The probe checks one text rectangle in the viewport using Chromium layout and paint order. It ignores empty transparent boxes and fully faded ancestors. It leaves page styles untouched and excludes interactive targets. The layout snapshot is processed in memory and discarded. Sampling can affect timing.
+Use a CSS selector for one text element. The default `when` is `end`. For `during`, at least one sample from the action onward must show the layer. The probe checks up to three distinct text rectangle centers in the viewport using one Chromium layout and paint snapshot. At least half must resolve to the target's text. It ignores empty transparent boxes, fully faded ancestors and faint non-interactive decoration with a combined sampled opacity of at most 0.1 and no backdrop filter. It leaves page styles untouched and excludes controls. The snapshot is processed in memory and discarded. Sampling can affect timing.
 
-This is a visibility estimate. It handles rectangular `inset()` clips with pixel or percentage offsets. Blending, translucent covers, complex clipping or words spanning several lines can confuse it. Very brief changes can fall between samples. Inspect the marked frames for wording, cropping and legibility. A single text rectangle cannot establish that every glyph was painted. If a return crossfade is still in progress, extend the final wait and examine both recordings.
+This is a visibility estimate. It handles rectangular `inset()` clips with pixel or percentage offsets. Blending, translucent covers, complex clipping or words spanning several lines can confuse it. Very brief changes can fall between samples. Inspect the marked frames for wording, cropping and legibility. A few sampled points cannot establish that every glyph was painted. If a return crossfade is still in progress, extend the final wait and examine both recordings.
 
 ### Video after an interaction
 

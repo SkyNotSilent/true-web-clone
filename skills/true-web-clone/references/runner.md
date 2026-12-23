@@ -84,7 +84,7 @@ A heading above a canvas may intentionally use `pointer-events:none`. A pointer 
 
 Use a CSS selector for one text element. The default `when` is `end`. For `during`, at least one sample from the action onward must show the layer. The probe checks one text rectangle in the viewport using Chromium layout and paint order. It ignores empty transparent boxes and fully faded ancestors. It leaves page styles untouched and excludes interactive targets. The layout snapshot is processed in memory and discarded. Sampling can affect timing.
 
-This is a visibility estimate. Blending, translucent covers, complex clipping or words spanning several lines can confuse it. Very brief changes can fall between samples. Inspect the marked frames for wording, cropping and legibility. A single text rectangle cannot establish that every glyph was painted.
+This is a visibility estimate. It handles rectangular `inset()` clips with pixel or percentage offsets. Blending, translucent covers, complex clipping or words spanning several lines can confuse it. Very brief changes can fall between samples. Inspect the marked frames for wording, cropping and legibility. A single text rectangle cannot establish that every glyph was painted. If a return crossfade is still in progress, extend the final wait and examine both recordings.
 
 ### Video after an interaction
 

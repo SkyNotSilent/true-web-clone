@@ -339,13 +339,25 @@ async function position(page, travel) {
   }, { axis: travel.x === undefined ? 'y' : 'x', center: travel.center });
 }
 
+// A closed panel can still have a viewport-size box and an opaque fill.
+// Resolve rectangular inset() clips in their own reference boxes.
+function outsideInset(clip, [left, top, width, height], x, y) {
+  if (!clip?.startsWith('inset(')) return false;
+  const values = clip.slice(6, -1).trim().split(/\s+/);
+  if (values.length > 4 || !values.every(v => /^-?(?:\d+|\d*\.\d+)(?:px|%)$/.test(v))) return false;
+  const [t, r = t, b = t, l = r] = values;
+  const length = (value, size) => parseFloat(value) * (value.endsWith('%') ? size / 100 : 1);
+  return x < left + length(l, width) || x >= left + width - length(r, width) ||
+    y < top + length(t, height) || y >= top + height - length(b, height);
+}
+
 // A faded section or the empty wrapper around the next animated word can
 // still be topmost in hit testing. Use the paint order and overflow clips
 // for non-interactive text. Discard the in-memory layout after each probe.
 async function frontText(cdp, point) {
   const { documents: [doc], strings } = await cdp.send('DOMSnapshot.captureSnapshot', {
     includePaintOrder: true,
-    computedStyles: ['opacity', 'visibility', 'overflow-x', 'overflow-y', 'background-color', 'background-image', 'color']
+    computedStyles: ['opacity', 'visibility', 'overflow-x', 'overflow-y', 'background-color', 'background-image', 'color', 'clip-path']
   });
   const { layout, nodes } = doc;
   const x = point.x + doc.scrollOffsetX, y = point.y + doc.scrollOffsetY;
@@ -356,7 +368,7 @@ async function frontText(cdp, point) {
     for (let n = node; n >= 0; n = nodes.parentIndex[n]) {
       const i = byNode.get(n);
       if (i === undefined || !layout.styles[i].length) continue;
-      if (css(i, 0) === '0') return true;
+      if (css(i, 0) === '0' || outsideInset(css(i, 7), layout.bounds[i], x, y)) return true;
       if (n === node) continue;
       const [left, top, width, height] = layout.bounds[i];
       if (css(i, 2) !== 'visible' && !inside(x, left, width)) return true;
@@ -410,7 +422,9 @@ export async function captionVisible(page, cdp, selector, ordinal) {
   if (!point) return false;
   const backendNodeId = await frontText(cdp, point);
   if (!backendNodeId) return false;
-  const { object: { objectId } } = await cdp.send('DOM.resolveNode', { backendNodeId });
+  // A rotating label can disappear between the snapshot and this lookup.
+  const resolved = await cdp.send('DOM.resolveNode', { backendNodeId }).catch(() => null);
+  const objectId = resolved?.object?.objectId;
   if (!objectId) return false;
   try {
     const { result } = await cdp.send('Runtime.callFunctionOn', {

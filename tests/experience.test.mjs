@@ -300,6 +300,34 @@ test('caption checks see passive text without changing styles or treating a labe
   }
 });
 
+test('caption visibility respects inset clips on a cover, its ancestors and the text itself', async t => {
+  const { captionVisible, launch } = await import('../skills/true-web-clone/scripts/experience.mjs');
+  const browser = await launch({});
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
+  const cdp = await page.context().newCDPSession(page);
+  await page.setContent(`<meta name="viewport" content="width=device-width">
+    <style>
+      body{margin:0}p{margin:0;line-height:60px;pointer-events:none}
+      aside,aside div{position:fixed;inset:0;pointer-events:none}
+      aside div{background:black}
+    </style>
+    <p>New season</p><aside><div></div></aside>`);
+  const probe = () => captionVisible(page, cdp, 'p');
+  const clip = (selector, value) => page.locator(selector).evaluate((n, value) => n.style.clipPath = value, value);
+  assert.equal(await probe(), false);
+  await clip('aside', 'inset(0 0 100% 0)');
+  assert.equal(await probe(), true);
+  await clip('aside', 'inset(0 0 10%)');
+  assert.equal(await probe(), false);
+  await clip('aside div', 'inset(0 40%)');
+  assert.equal(await probe(), true);
+  await clip('p', 'inset(40px)');
+  assert.equal(await probe(), false);
+  await clip('p', 'inset(2px 3px 4px 1%)');
+  assert.equal(await probe(), true);
+});
+
 test('check a paused area separately from a changing label and a covered intermediate state', async t => {
   const { plan, out } = await source(t, `<!doctype html><meta name="viewport" content="width=device-width">
     <style>body{margin:0}main{height:55vh;background:#123;animation:change .38s infinite alternate}

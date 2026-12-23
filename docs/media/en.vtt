@@ -1,0 +1,33 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+[Electronic music]
+One page, two releases. True Web Clone.
+
+00:00:04.000 --> 00:00:08.000
+Start with a URL. Save the page,
+styles and scripts locally.
+
+00:00:08.000 --> 00:00:12.000
+Compare the original and the local copy
+before and after opening the tracklist.
+
+00:00:12.000 --> 00:00:16.600
+Select the title in Studio.
+Type Day Break.
+
+00:00:16.600 --> 00:00:19.000
+Export edits.json.
+Keep the original intact.
+
+00:00:19.000 --> 00:00:23.000
+Add the palette, artist and button
+changes. Build a separate version.
+
+00:00:23.000 --> 00:00:28.000
+Open the tracklist again at
+desktop and mobile widths.
+
+00:00:28.000 --> 00:00:32.000
+Try it on a page you own.
+github.com/SkyNotSilent/true-web-clone

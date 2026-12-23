@@ -1,0 +1,6 @@
+[
+  { "selector": "#release", "style": { "--paper": "#ffdb5b", "--sleeve": "#d43821", "--accent": "#181813" } },
+  { "selector": "#album", "text": "Day Break" },
+  { "selector": "#artist", "text": "Sora Lane" },
+  { "selector": "#toggle", "text": "Explore tracks" }
+]

@@ -1,0 +1,345 @@
+{
+  "started": "2026-12-23T15:40:29.799Z",
+  "skillSHA256": "7f5b787bda582336610fbba7a395266aa3395369a63e05d75859fa5115711f8e",
+  "urls": [
+    "https://terminal-industries.com/",
+    "https://www.getty.edu/tracingart/",
+    "https://mindmarket.com/",
+    "https://mont-fort.com/",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/"
+  ],
+  "runs": [
+    {
+      "url": "https://terminal-industries.com/",
+      "status": "BLOCKED",
+      "files": 500,
+      "externalOrigins": 0,
+      "failed": 0,
+      "skipped": 6,
+      "reason": "page.goto: net::ERR_BLOCKED_BY_CLIENT at https://terminal-industries.com/"
+    },
+    {
+      "url": "https://www.getty.edu/tracingart/",
+      "status": "REVIEW",
+      "files": 182,
+      "externalOrigins": 0,
+      "failed": 3,
+      "skipped": 1,
+      "issueCount": 29,
+      "frames": [
+        {
+          "id": "desktop-0",
+          "action": "initial",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 0.102
+        },
+        {
+          "id": "desktop-1",
+          "action": "scroll",
+          "y": [
+            765,
+            765
+          ],
+          "changedPercent": 9.422
+        },
+        {
+          "id": "desktop-2",
+          "action": "scroll",
+          "y": [
+            80550,
+            80550
+          ],
+          "changedPercent": 1.261
+        },
+        {
+          "id": "mobile-0",
+          "action": "initial",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 0
+        },
+        {
+          "id": "mobile-1",
+          "action": "scroll",
+          "y": [
+            717,
+            717
+          ],
+          "changedPercent": 7.389
+        },
+        {
+          "id": "mobile-2",
+          "action": "scroll",
+          "y": [
+            75538,
+            75538
+          ],
+          "changedPercent": 1.998
+        }
+      ]
+    },
+    {
+      "url": "https://mindmarket.com/",
+      "status": "REVIEW",
+      "files": 75,
+      "externalOrigins": 0,
+      "failed": 0,
+      "skipped": 4,
+      "issueCount": 74,
+      "frames": [
+        {
+          "id": "desktop-0",
+          "action": "initial",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 4.51
+        },
+        {
+          "id": "desktop-1",
+          "action": "hover",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 0
+        },
+        {
+          "id": "desktop-2",
+          "action": "scroll",
+          "y": [
+            765,
+            765
+          ],
+          "changedPercent": 0
+        },
+        {
+          "id": "desktop-3",
+          "action": "scroll",
+          "y": [
+            12832,
+            12832
+          ],
+          "changedPercent": 0
+        },
+        {
+          "id": "mobile-0",
+          "action": "initial",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 0
+        },
+        {
+          "id": "mobile-1",
+          "action": "scroll",
+          "y": [
+            717,
+            717
+          ],
+          "changedPercent": 0
+        },
+        {
+          "id": "mobile-2",
+          "action": "scroll",
+          "y": [
+            10199,
+            10199
+          ],
+          "changedPercent": 0
+        }
+      ]
+    },
+    {
+      "url": "https://mont-fort.com/",
+      "status": "REVIEW",
+      "files": 57,
+      "externalOrigins": 0,
+      "failed": 0,
+      "skipped": 2,
+      "issueCount": 18,
+      "frames": [
+        {
+          "id": "desktop-0",
+          "action": "initial",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 0
+        },
+        {
+          "id": "desktop-1",
+          "action": "hover",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 0.365
+        },
+        {
+          "id": "desktop-2",
+          "action": "scroll",
+          "y": [
+            765,
+            765
+          ],
+          "changedPercent": 0.685
+        },
+        {
+          "id": "desktop-3",
+          "action": "scroll",
+          "y": [
+            15986,
+            15986
+          ],
+          "changedPercent": 0
+        },
+        {
+          "id": "mobile-0",
+          "action": "initial",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 0.392
+        },
+        {
+          "id": "mobile-1",
+          "action": "scroll",
+          "y": [
+            717,
+            717
+          ],
+          "changedPercent": 1.229
+        },
+        {
+          "id": "mobile-2",
+          "action": "scroll",
+          "y": [
+            15195,
+            15195
+          ],
+          "changedPercent": 0
+        }
+      ]
+    },
+    {
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/",
+      "status": "REVIEW",
+      "files": 24,
+      "externalOrigins": 0,
+      "failed": 0,
+      "skipped": 1,
+      "issueCount": 19,
+      "frames": [
+        {
+          "id": "desktop-0",
+          "action": "initial",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 5.115
+        },
+        {
+          "id": "desktop-1",
+          "action": "hover",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 5.23
+        },
+        {
+          "id": "desktop-2",
+          "action": "scroll",
+          "y": [
+            765,
+            765
+          ],
+          "changedPercent": 5.212
+        },
+        {
+          "id": "desktop-3",
+          "action": "scroll",
+          "y": [
+            7207,
+            7207
+          ],
+          "changedPercent": 6.174
+        },
+        {
+          "id": "desktop-4",
+          "action": "scroll",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 5.348
+        },
+        {
+          "id": "desktop-5",
+          "action": "details",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 5.404
+        },
+        {
+          "id": "mobile-0",
+          "action": "initial",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 0.194
+        },
+        {
+          "id": "mobile-1",
+          "action": "scroll",
+          "y": [
+            717,
+            717
+          ],
+          "changedPercent": 3.472
+        },
+        {
+          "id": "mobile-2",
+          "action": "scroll",
+          "y": [
+            11581,
+            11543
+          ],
+          "changedPercent": 0.345
+        },
+        {
+          "id": "mobile-3",
+          "action": "scroll",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 0.194
+        },
+        {
+          "id": "mobile-4",
+          "action": "details",
+          "y": [
+            69,
+            69
+          ],
+          "changedPercent": 0.194
+        }
+      ]
+    }
+  ]
+}

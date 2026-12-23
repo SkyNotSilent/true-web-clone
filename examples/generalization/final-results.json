@@ -1,0 +1,179 @@
+{
+  "started": "2026-12-23T15:58:58.057Z",
+  "skillSHA256": "61ec0b2e7d7ecd5b6248c133f5cd7c23159e3f31d000fa1e93323afdf5610e53",
+  "urls": [
+    "https://htmx.org/",
+    "https://www.era-residence.com/",
+    "https://why.zero.university/"
+  ],
+  "runs": [
+    {
+      "url": "https://htmx.org/",
+      "status": "REVIEW",
+      "files": 52,
+      "externalOrigins": 1,
+      "failed": 0,
+      "skipped": 3,
+      "issueCount": 4,
+      "frames": [
+        {
+          "id": "desktop-0",
+          "action": "initial",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 0
+        },
+        {
+          "id": "desktop-1",
+          "action": "hover",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 0
+        },
+        {
+          "id": "desktop-2",
+          "action": "scroll",
+          "y": [
+            765,
+            765
+          ],
+          "changedPercent": 0
+        },
+        {
+          "id": "desktop-3",
+          "action": "scroll",
+          "y": [
+            2856,
+            2856
+          ],
+          "changedPercent": 0
+        },
+        {
+          "id": "mobile-0",
+          "action": "initial",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 0
+        },
+        {
+          "id": "mobile-1",
+          "action": "scroll",
+          "y": [
+            717,
+            717
+          ],
+          "changedPercent": 0
+        },
+        {
+          "id": "mobile-2",
+          "action": "scroll",
+          "y": [
+            3468,
+            3468
+          ],
+          "changedPercent": 0
+        }
+      ]
+    },
+    {
+      "url": "https://www.era-residence.com/",
+      "status": "REVIEW",
+      "files": 91,
+      "externalOrigins": 8,
+      "failed": 1,
+      "skipped": 1,
+      "issueCount": 33,
+      "frames": [
+        {
+          "id": "desktop-0",
+          "action": "initial",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 91.161
+        },
+        {
+          "id": "desktop-1",
+          "action": "scroll",
+          "y": [
+            765,
+            765
+          ],
+          "changedPercent": 91.161
+        },
+        {
+          "id": "desktop-2",
+          "action": "scroll",
+          "y": [
+            20770,
+            20770
+          ],
+          "changedPercent": 26.198
+        },
+        {
+          "id": "mobile-0",
+          "action": "initial",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 90.103
+        },
+        {
+          "id": "mobile-1",
+          "action": "scroll",
+          "y": [
+            717,
+            717
+          ],
+          "changedPercent": 90.198
+        },
+        {
+          "id": "mobile-2",
+          "action": "scroll",
+          "y": [
+            14538,
+            14488
+          ],
+          "changedPercent": 31.923
+        }
+      ]
+    },
+    {
+      "url": "https://why.zero.university/",
+      "status": "REVIEW",
+      "files": 53,
+      "externalOrigins": 1,
+      "failed": 0,
+      "skipped": 1,
+      "issueCount": 76,
+      "frames": [
+        {
+          "id": "desktop-0",
+          "action": "initial",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 44.796
+        },
+        {
+          "id": "mobile-0",
+          "action": "initial",
+          "y": [
+            0,
+            0
+          ],
+          "changedPercent": 10.215
+        }
+      ]
+    }
+  ]
+}

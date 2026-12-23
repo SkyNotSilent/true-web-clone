@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>True Web Clone · Comparison</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f5f5ed;--mute:#b0b2af;--line:#393b3b;--signal:#ffdc29}
+body{margin:0;background:#191b1c;color:var(--ink);font:15px "Helvetica Neue",system-ui,sans-serif}
+main{max-width:1720px;margin:auto;padding:0 3.5vw 42px}
+header,nav,section,footer,.group,figcaption,.identity{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,nav,footer,figcaption{justify-content:space-between}
+header{padding:18px 0;border-bottom:1px solid var(--line)}
+.identity{font-size:20px;font-weight:750;letter-spacing:-.06em}
+.mark{width:24px;height:22px;border:3px solid var(--signal);box-shadow:-4px 4px var(--signal);margin:0 6px 4px 4px}
+button,select{font:inherit;color:inherit;border:1px solid var(--line);background:transparent;border-radius:5px;padding:9px 12px;cursor:pointer}
+button:hover,select:hover{border-color:var(--mute)}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#151616}
+#sites button{border-color:transparent;color:var(--mute);font-weight:550}
+#sites button[aria-pressed=true]{color:#151616;background:var(--signal)}
+section{padding:28px 0 20px;gap:18px}
+h1{margin:0;font-size:clamp(24px,3.6vw,64px);letter-spacing:-.055em;line-height:1.05;overflow-wrap:anywhere}
+strong{color:#a2e6b8;letter-spacing:.08em;border:1px solid;padding:5px 8px;font:600 13px ui-monospace,monospace}
+strong.review{color:#ffb987}
+nav{padding-bottom:16px}
+select{max-width: min(300px,81vw);background:#26282a}
+.screens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.single{grid-template-columns:1fr}
+figure{margin:0;min-width:0}
+figcaption,footer,summary{color:var(--mute);font:13px/1.6 ui-monospace,monospace}
+figcaption{padding:9px 0;letter-spacing:.02em}
+figcaption b{color:var(--ink);font-weight:500}
+figure a{display:block;background-color:#111314;background-image:radial-gradient(#303233 1px,transparent 1px);background-size:15px 15px;outline:1px solid var(--line);outline-offset:-1px}
+img{display:block;max-width:100%;width:auto;max-height:66vh;margin:auto}
+footer{border-top:1px solid var(--line);margin:22px 0 12px;padding-top:14px}
+output{color:var(--signal);font-weight:600}
+a{color:var(--ink);text-underline-offset:4px}
+details{margin-top:14px;color:var(--mute);font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+summary{cursor:pointer;color:var(--ink)}
+ul{padding-left:18px}
+@media(max-width:760px){
+header{gap:16px}.screens{grid-template-columns:minmax(0,1fr)}nav{gap:14px}
+section{gap:12px}.group{gap:6px}button,select{font-size:13px;padding:8px}#sites button{padding:6px}
+#sites{width:100%}footer{align-items:flex-start;flex-direction:column}
+}
+</style>
+<main>
+  <header>
+    <div class="identity"><span class="mark"></span>True Web Clone</div>
+    <div class="group" id="sites" aria-label="Website"></div>
+  </header>
+  <section><h1 id="host"></h1><strong id="status"></strong></section>
+  <nav aria-label="Comparison controls">
+    <div class="group"><div class="group" id="devices"></div>
+      <select id="steps" aria-label="Interaction state"></select>
+    </div>
+    <div class="group" id="modes"></div>
+  </nav>
+  <div class="screens" id="screens"></div>
+  <footer>
+    <output id="score"></output><span id="metrics"></span>
+    <div class="group"><a id="verify">Verification</a> / <a id="assets">Assets</a></div>
+  </footer>
+  <details id="notes"><summary id="summary"></summary>
+    <ul id="issues"></ul>
+    <p>Only sampled states are compared. The source uses a fresh browser with capture restrictions. Changed pixels are measured at a 0.1 color threshold. Moving scenes can differ in time. Select a frame for its original size.</p>
+  </details>
+</main>
+<script>
+const cases = /*CAPTURES*/;
+const el = id => document.getElementById(id);
+let current = cases[0], device = 'desktop', mode = 'Pair', index = 0;
+function buttons(id, items, selected, onSelect) {
+  el(id).replaceChildren(...items.map((label, i) => {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.setAttribute('aria-pressed', i === selected);
+    button.onclick = () => { onSelect(i); render(); el(id).children[i].focus({preventScroll:true}); };
+    return button;
+  }));
+}
+function render() {
+  const frames = current.frames.filter(f => f.view === device);
+  const frame = frames[index];
+  const modes = ['Pair','Source','Local','Diff'];
+  buttons('sites', cases.map(c => c.host), cases.indexOf(current), i => {
+    current = cases[i]; index = 0; el('notes').open = current.status === 'REVIEW';
+  });
+  buttons('devices', ['Desktop','Mobile'], device === 'desktop' ? 0 : 1, i => {
+    device = i ? 'mobile' : 'desktop'; index = 0;
+  });
+  buttons('modes', modes, modes.indexOf(mode), i => mode = modes[i]);
+  el('steps').replaceChildren(...frames.map((f, i) => new Option((i + 1) + ' / ' + f.label, i)));
+  el('steps').value = index;
+  el('host').textContent = current.host;
+  el('status').textContent = current.status === 'PASS' ? 'PASS · sampled states' : current.status;
+  el('status').className = current.status.toLowerCase();
+  el('screens').classList.toggle('single', mode !== 'Pair');
+  el('screens').replaceChildren(...(mode === 'Pair' ? ['Source','Local'] : [mode]).map(label => {
+    const figure = document.createElement('figure');
+    const caption = document.createElement('figcaption');
+    const title = document.createElement('b');
+    title.textContent = label;
+    caption.append(title, device === 'desktop' ? '1440 × 900' : '390 × 844');
+    const a = document.createElement('a'), img = new Image();
+    img.src = a.href = current.prefix + frame[label.toLowerCase()];
+    img.alt = label + ' · ' + frame.label;
+    a.append(img); figure.append(caption,a); return figure;
+  }));
+  el('score').textContent = (frame.diffRatio * 100).toFixed(3) + '% changed pixels';
+  el('metrics').textContent = [current.count + ' files', frame.fonts + ' fonts', frame.canvases + ' canvases', 'y ' + frame.y].join('   /   ');
+  el('verify').href = current.prefix + 'VERIFY.json';
+  el('assets').href = current.prefix + 'ASSETS.json';
+  el('summary').textContent = current.issues.length + ' issues · ' + current.skipped.length + ' exclusions · ' +
+    current.untested.length + ' untested controls · Method';
+  const missing = current.untested.map(control => 'Not sampled · ' + control);
+  el('issues').replaceChildren(...[...missing,...current.issues,...current.skipped].map(text => {
+    const li = document.createElement('li'); li.textContent = text; return li;
+  }));
+}
+el('steps').onchange = e => { index = Number(e.target.value); render(); };
+el('notes').open = current.status === 'REVIEW';
+render();
+</script>
+</html>

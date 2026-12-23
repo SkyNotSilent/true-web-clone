@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sideform · An editable record sleeve | True Web Clone demo</title>
+  <meta name="description" content="Try a live record sleeve with an interactive tracklist. Clone this original demo, edit the title and palette locally, then replay the interaction with True Web Clone.">
+  <link rel="canonical" href="https://skynotsilent.github.io/true-web-clone/demo/">
+  <link rel="stylesheet" href="sleeve.css">
+  <script src="sleeve.js" defer></script>
+</head>
+<body id="release">
+  <header>
+    <strong><i aria-hidden="true"></i>sideform</strong>
+    <span>INDEPENDENT RECORDS</span>
+    <span id="issue">SF—001 &nbsp; / &nbsp; 12″ LP</span>
+  </header>
+  <main>
+    <section class="description">
+      <p class="eyebrow"><b></b> Featured release</p>
+      <h1 id="album">Night Shift</h1>
+      <p id="artist">Kite Assembly</p>
+      <button id="toggle" type="button" aria-expanded="false" aria-controls="songs">Tracklist</button>
+      <div role="region" id="songs" aria-label="Tracklist" hidden>
+        <div><span>A1 &nbsp; Streetlights</span><time>04:08</time></div>
+        <div><span>A2 &nbsp; After Hours</span><time>03:41</time></div>
+        <div><span>B1 &nbsp; Distant Signals</span><time>06:12</time></div>
+      </div>
+    </section>
+    <div class="object" aria-hidden="true">
+      <div class="vinyl"></div>
+      <div class="jacket">
+        <svg viewBox="0 0 480 480" id="art"></svg>
+        <div class="inscription"><span>SF</span><span>33⅓ RPM</span></div>
+        <em>01</em>
+        <div class="bars"></div>
+      </div>
+    </div>
+  </main>
+  <footer><span>STEREO &nbsp; • &nbsp; 180 G</span><span>01 — 03</span><span>THE SLEEVE SERIES &nbsp; ✶</span></footer>
+</body>
+</html>

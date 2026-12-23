@@ -1,0 +1,47 @@
+*{box-sizing:border-box}
+/* The rotated bounding box extends past the visible circular record. */
+html,body{overflow-x:clip}
+body{--paper:#d5daf8;--sleeve:#373ccd;--accent:#ff693d;--ink:#14151b;background:var(--paper);color:var(--ink);margin:0;min-height:100svh;display:flex;flex-direction:column;padding:0 5.3vw;font:15px "Helvetica Neue",Helvetica,Arial,sans-serif}
+header,footer,.inscription,.eyebrow{display:flex;justify-content:space-between;align-items:center;gap:12px;font:600 clamp(10px,.92vw,16px) ui-monospace,Menlo,monospace;letter-spacing:.035em}
+header{height:clamp(76px,11vh,132px);border-bottom:1px solid}
+header strong{display:flex;align-items:center;gap:.34em;font:800 clamp(26px,2.8vw,60px)/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.063em}
+strong i{width:.86em;height:.86em;display:inline-block;border-radius:50%;background:repeating-radial-gradient(circle,var(--ink) 0 8%,transparent 9% 15%)}
+footer{border-top:1px solid;height:clamp(64px,9vh,96px)}
+main{flex:1;display:grid;grid-template-columns:41% 59%;align-items:center;padding:5.8vh 0;gap:0}
+.eyebrow{justify-content:flex-start;margin:0 0 2.2vw;text-transform:uppercase}
+.eyebrow b{width:11px;height:11px;background:var(--sleeve);border-radius:50%}
+h1{font-size:min(10.1vw,18vh);font-weight:600;letter-spacing:-.053em;line-height:.94;margin:0 0 .24em;max-width:3.38em;overflow-wrap:normal}
+#artist{margin:0 0 3vw;font-size:clamp(21px,2.3vw,42px);letter-spacing:-.045em}
+button{cursor:pointer;border:1px solid var(--ink);background:var(--ink);padding:.93em 1.45em;color:white;border-radius:99px;font:500 clamp(15px,1.22vw,23px) "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.01em}
+button:after{content:'+';margin-left:2.6em;font-size:1.22em;line-height:.9}
+button[aria-expanded=true]:after{content:'−'}
+button:hover,button:focus-visible{background:var(--sleeve);border-color:var(--sleeve)}
+#songs{max-width:min(27vw,420px);margin-top:1.3vw;font-size:clamp(13px,1.16vw,18px)}
+#songs div{display:flex;justify-content:space-between;border-top:1px solid #16191c55;padding:.48em .2em}
+time{font-variant-numeric:tabular-nums}
+.object{width:min(38vw,62vh);aspect-ratio:1;position:relative;transform:rotate(-7deg);margin-left:5%;isolation:isolate;transition:transform .48s cubic-bezier(.2,.7,.3,1)}
+.jacket,.vinyl{position:absolute;inset:0;box-shadow:0 2px 4px #12132e55,0 22px 34px -8px #13133342}
+.vinyl{inset:1%;border-radius:50%;transform:translateX(30%) rotate(-10deg);background:repeating-radial-gradient(#0000 0 1.2px,#1119 1.9px 2.6px),conic-gradient(#0b0b10,#2c2b35 13%,#08080a 24%,#101014 32%,#393a43 42%,#060609 53%,#303139 64%,#0e0f11 77%,#222229 90%,#0b0b10);transition:transform .52s cubic-bezier(.2,.8,.3,1);border:.32vw solid #111}
+.vinyl:before{content:'';position:absolute;inset:33%;border-radius:50%;background:radial-gradient(circle,#101013 0 4%,var(--accent) 4.5% 61%,#101013 62% 63%,var(--accent) 64%)}
+.jacket{overflow:hidden;background:var(--sleeve);color:var(--paper);container-type:inline-size}
+.jacket:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#16162e33,transparent 1%,#ffffff26 1.6%,transparent 2.4%,transparent 99%,#15151f44)}
+#art{width:100%;height:100%;display:block}
+.inscription{position:absolute;left:6%;top:5%;width:88%;font-size:2.75cqw}
+.inscription span:first-child{font:900 6cqw/.8 Helvetica,Arial,sans-serif;letter-spacing:-.09em}
+em{position:absolute;bottom:3%;left:5%;font:500 15cqw/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.08em}
+.bars{position:absolute;bottom:6%;right:5%;height:6%;width:17%;background:repeating-linear-gradient(90deg,currentColor 0 1%,transparent 1% 5%,currentColor 5% 8%,transparent 8% 9%,currentColor 9% 10%,transparent 10% 13%)}
+body:has([aria-expanded=true]) .object{transform:rotate(3deg) translateX(-7%)}
+body:has([aria-expanded=true]) .vinyl{transform:translateX(47%) rotate(32deg)}
+@media(max-width:710px){
+ body{padding:0 6vw}
+ header{height:65px}footer{height:54px}
+ header>span:nth-child(2),footer span:nth-child(2){display:none}
+ main{grid-template-columns:1fr;gap:38px;align-content:center;padding:37px 0}
+ .description{grid-row:2}
+ .object{grid-row:1;width:min(60vw,33svh);margin:0 0 0 9%}
+ h1{font-size:15vw;max-width:none;line-height:1;margin:.16em 0}
+ #artist{margin-bottom:24px}
+ #songs{max-width:100%;margin-top:15px}
+ button{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){.object,.vinyl{transition:none}}

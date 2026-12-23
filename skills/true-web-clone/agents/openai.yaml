@@ -1,4 +1,4 @@
 interface:
   display_name: "True Web Clone"
-  short_description: "Source-first animated website cloning"
-  default_prompt: "Use $true-web-clone to clone this website into a local folder, preserving assets, animations, and verification reports."
+  short_description: "Clone, edit and test a local web page"
+  default_prompt: "Use $true-web-clone to capture this page locally, preserve an original, make the requested edits in a separate version and test the interactions on desktop and mobile."

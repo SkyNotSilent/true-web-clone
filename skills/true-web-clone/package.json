@@ -1,0 +1,15 @@
+{
+  "name": "true-web-clone",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "browser": "playwright install chromium --only-shell",
+    "test": "node --test ../../tests/*.test.mjs"
+  },
+  "dependencies": {
+    "pixelmatch": "7.2.0",
+    "playwright": "1.62.1",
+    "pngjs": "7.0.0"
+  }
+}

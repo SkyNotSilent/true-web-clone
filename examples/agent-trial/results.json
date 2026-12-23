@@ -1,0 +1,213 @@
+{
+  "dateUTC": "2026-12-23",
+  "engine": "Chromium",
+  "viewports": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pixelmatchThreshold": 0.1,
+  "maxChangedPercent": 2,
+  "publicPages": {
+    "model": "gpt-6-sol",
+    "minutesPerArm": 15,
+    "skillZipSHA256": "807f5ebde966d8d1928f7cc427c905801027202d7dbc327cb13fc5be43848b48",
+    "frames": [
+      {
+        "site": "glide",
+        "view": "desktop",
+        "state": "start",
+        "plain": 0.713,
+        "skill": 0
+      },
+      {
+        "site": "glide",
+        "view": "desktop",
+        "state": "next",
+        "plain": 1.408,
+        "skill": 0.7
+      },
+      {
+        "site": "glide",
+        "view": "desktop",
+        "state": "previous",
+        "plain": 0.713,
+        "skill": 0
+      },
+      {
+        "site": "glide",
+        "view": "mobile",
+        "state": "start",
+        "plain": 2.083,
+        "skill": 0
+      },
+      {
+        "site": "glide",
+        "view": "mobile",
+        "state": "next",
+        "plain": 2.083,
+        "skill": 0
+      },
+      {
+        "site": "accordion",
+        "view": "desktop",
+        "state": "start",
+        "plain": 0,
+        "skill": 0
+      },
+      {
+        "site": "accordion",
+        "view": "desktop",
+        "state": "open",
+        "plain": 0,
+        "skill": 0
+      },
+      {
+        "site": "accordion",
+        "view": "mobile",
+        "state": "start",
+        "plain": 0,
+        "skill": 0
+      },
+      {
+        "site": "accordion",
+        "view": "mobile",
+        "state": "open",
+        "plain": 0,
+        "skill": 0
+      },
+      {
+        "site": "edited",
+        "view": "desktop",
+        "state": "start",
+        "plain": 0,
+        "skill": 0
+      },
+      {
+        "site": "edited",
+        "view": "desktop",
+        "state": "open",
+        "plain": 0,
+        "skill": 0
+      },
+      {
+        "site": "edited",
+        "view": "mobile",
+        "state": "start",
+        "plain": 0,
+        "skill": 0
+      },
+      {
+        "site": "edited",
+        "view": "mobile",
+        "state": "open",
+        "plain": 0,
+        "skill": 0
+      },
+      {
+        "site": "ink",
+        "view": "desktop",
+        "state": "start",
+        "plain": 91.196,
+        "skill": 2.658
+      },
+      {
+        "site": "ink",
+        "view": "desktop",
+        "state": "toggle",
+        "plain": 76.96,
+        "skill": 91.614
+      },
+      {
+        "site": "ink",
+        "view": "mobile",
+        "state": "start",
+        "plain": 81.935,
+        "skill": 85.609
+      },
+      {
+        "site": "ink",
+        "view": "mobile",
+        "state": "below",
+        "plain": 87.62,
+        "skill": 8.683
+      }
+    ],
+    "withinTolerance": {
+      "plain": 11,
+      "skill": 13
+    }
+  },
+  "syntheticWorkshop": {
+    "model": "gpt-5.6-luna",
+    "minutesPerArm": 8,
+    "skillZipSHA256": "db0262e56716cc413a5808a3825c3dbb602b6b18f679c87a31bde238783790ce",
+    "frames": [
+      {
+        "site": "workshop-original",
+        "view": "desktop",
+        "state": "start",
+        "plain": 0,
+        "skill": 0
+      },
+      {
+        "site": "workshop-original",
+        "view": "desktop",
+        "state": "open",
+        "plain": 0,
+        "skill": 0
+      },
+      {
+        "site": "workshop-original",
+        "view": "mobile",
+        "state": "start",
+        "plain": 0,
+        "skill": 0
+      },
+      {
+        "site": "workshop-original",
+        "view": "mobile",
+        "state": "open",
+        "plain": 0,
+        "skill": 0
+      },
+      {
+        "site": "workshop-variant",
+        "view": "desktop",
+        "state": "start",
+        "plain": 0,
+        "skill": 0
+      },
+      {
+        "site": "workshop-variant",
+        "view": "desktop",
+        "state": "open",
+        "plain": 0,
+        "skill": 0
+      },
+      {
+        "site": "workshop-variant",
+        "view": "mobile",
+        "state": "start",
+        "plain": 0,
+        "skill": 0
+      },
+      {
+        "site": "workshop-variant",
+        "view": "mobile",
+        "state": "open",
+        "plain": 0,
+        "skill": 0
+      }
+    ],
+    "withinTolerance": {
+      "plain": 8,
+      "skill": 8
+    }
+  }
+}

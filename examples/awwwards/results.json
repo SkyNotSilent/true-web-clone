@@ -1,0 +1,249 @@
+{
+  "method": "Historical site-specific plans, including edits on one capture. Excluded from URL-only evaluation.",
+  "captured": "2026-12-23",
+  "environment": {
+    "node": "22.23.1",
+    "playwright": "1.62.1",
+    "browser": "Chromium headless",
+    "viewport": {
+      "desktop": [
+        1440,
+        900
+      ],
+      "mobile": [
+        390,
+        844
+      ]
+    },
+    "pixelmatch_threshold": 0.1,
+    "review_above_percent": 2
+  },
+  "captures": [
+    {
+      "url": "https://animejs.com/",
+      "award": "https://www.awwwards.com/sites/anime-js",
+      "status": "REVIEW",
+      "files_including_html": 70,
+      "captured_bytes": 2457204,
+      "capture_failures": 0,
+      "replay_issues": 1,
+      "skipped": [
+        "incidental https://static.cloudflareinsights.com",
+        "incidental https://www.googletagmanager.com",
+        "incidental https://cdn.carbonads.com"
+      ],
+      "frames": [
+        {
+          "state": "desktop-0",
+          "changed_percent": 0.7768,
+          "source_y": 0,
+          "local_y": 0,
+          "local_fonts": 4,
+          "local_canvases": 3,
+          "motion_percent": {
+            "source": 0.616,
+            "local": 0.4026
+          }
+        },
+        {
+          "state": "desktop-1",
+          "changed_percent": 0.4816,
+          "source_y": 2700,
+          "local_y": 2700,
+          "local_fonts": 4,
+          "local_canvases": 3
+        },
+        {
+          "state": "mobile-0",
+          "changed_percent": 2.0416,
+          "source_y": 0,
+          "local_y": 0,
+          "local_fonts": 4,
+          "local_canvases": 3,
+          "motion_percent": {
+            "source": 1.8122,
+            "local": 1.6764
+          }
+        },
+        {
+          "state": "mobile-1",
+          "changed_percent": 0.566,
+          "source_y": 2521,
+          "local_y": 2532,
+          "local_fonts": 4,
+          "local_canvases": 3
+        }
+      ]
+    },
+    {
+      "url": "https://brand.dropbox.com/",
+      "award": "https://www.awwwards.com/sites/dropbox-brand",
+      "status": "PASS",
+      "files_including_html": 13,
+      "captured_bytes": 3919203,
+      "capture_failures": 0,
+      "replay_issues": 0,
+      "skipped": [
+        "incidental https://www.dropbox.com"
+      ],
+      "frames": [
+        {
+          "state": "desktop-0",
+          "changed_percent": 0,
+          "source_y": 0,
+          "local_y": 0,
+          "local_fonts": 5,
+          "local_canvases": 0
+        },
+        {
+          "state": "desktop-1",
+          "changed_percent": 0,
+          "source_y": 1000,
+          "local_y": 1000,
+          "local_fonts": 5,
+          "local_canvases": 0
+        },
+        {
+          "state": "desktop-2",
+          "changed_percent": 0,
+          "source_y": 1800,
+          "local_y": 1800,
+          "local_fonts": 5,
+          "local_canvases": 0
+        },
+        {
+          "state": "desktop-3",
+          "changed_percent": 0,
+          "source_y": 1800,
+          "local_y": 1800,
+          "local_fonts": 5,
+          "local_canvases": 0
+        },
+        {
+          "state": "mobile-0",
+          "changed_percent": 0,
+          "source_y": 0,
+          "local_y": 0,
+          "local_fonts": 5,
+          "local_canvases": 0
+        },
+        {
+          "state": "mobile-1",
+          "changed_percent": 0,
+          "source_y": 1000,
+          "local_y": 1000,
+          "local_fonts": 5,
+          "local_canvases": 0
+        },
+        {
+          "state": "mobile-2",
+          "changed_percent": 0,
+          "source_y": 1688,
+          "local_y": 1688,
+          "local_fonts": 5,
+          "local_canvases": 0
+        }
+      ]
+    },
+    {
+      "url": "https://landonorris.com/",
+      "award": "https://www.awwwards.com/annual-awards/winners",
+      "status": "REVIEW",
+      "files_including_html": 89,
+      "captured_bytes": 11735439,
+      "capture_failures": 0,
+      "replay_issues": 10,
+      "skipped": [
+        "incidental https://www.googletagmanager.com",
+        "POST https://landonorris.com",
+        "POST https://www.google-analytics.com"
+      ],
+      "frames": [
+        {
+          "state": "desktop-0",
+          "changed_percent": 0.0142,
+          "source_y": 0,
+          "local_y": 0,
+          "local_fonts": 2,
+          "local_canvases": 21
+        },
+        {
+          "state": "desktop-1",
+          "changed_percent": 0,
+          "source_y": 1000,
+          "local_y": 1000,
+          "local_fonts": 2,
+          "local_canvases": 21
+        },
+        {
+          "state": "mobile-0",
+          "changed_percent": 0,
+          "source_y": 0,
+          "local_y": 0,
+          "local_fonts": 2,
+          "local_canvases": 21
+        },
+        {
+          "state": "mobile-1",
+          "changed_percent": 0,
+          "source_y": 1000,
+          "local_y": 1000,
+          "local_fonts": 2,
+          "local_canvases": 21
+        }
+      ],
+      "manual_local_edits": [
+        "supplemental font and background rules",
+        "removed first-party analytics loader"
+      ]
+    },
+    {
+      "url": "https://oryzo.ai/",
+      "award": "https://www.awwwards.com/sites/oryzo-ai",
+      "status": "REVIEW",
+      "files_including_html": 150,
+      "captured_bytes": 24865173,
+      "capture_failures": 0,
+      "replay_issues": 10,
+      "skipped": [
+        "incidental https://static.cloudflareinsights.com",
+        "external https://use.typekit.net",
+        "external https://vimeo.com"
+      ],
+      "frames": [
+        {
+          "state": "desktop-0",
+          "changed_percent": 0.0059,
+          "source_y": 0,
+          "local_y": 0,
+          "local_fonts": 2,
+          "local_canvases": 6
+        },
+        {
+          "state": "desktop-1",
+          "changed_percent": 0.0061,
+          "source_y": 2000,
+          "local_y": 2000,
+          "local_fonts": 2,
+          "local_canvases": 6
+        },
+        {
+          "state": "mobile-0",
+          "changed_percent": 0.0428,
+          "source_y": 0,
+          "local_y": 0,
+          "local_fonts": 2,
+          "local_canvases": 6
+        },
+        {
+          "state": "mobile-1",
+          "changed_percent": 0.0115,
+          "source_y": 2000,
+          "local_y": 2000,
+          "local_fonts": 2,
+          "local_canvases": 6
+        }
+      ]
+    }
+  ]
+}

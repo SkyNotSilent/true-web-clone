@@ -1,194 +1,138 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>True Web Clone - AI website cloner for animated, WebGL, and 3D sites</title>
-    <meta name="description" content="True Web Clone is an OpenAI Codex skill for source-first AI website cloning: real assets, GSAP, Lottie, Rive, Three.js, WebGL, wasm, 3D resources, and Playwright verification.">
-    <meta name="keywords" content="website cloner, AI website cloner, web clone, website mirror, animated website clone, WebGL website clone, Three.js clone, Rive clone, GSAP clone, Lottie clone, Playwright verification, Codex skill, Claude Code skill, AI agents, clone website to local files">
-    <meta name="author" content="SkyNotSilent">
-    <meta name="robots" content="index, follow">
-    <meta name="theme-color" content="#ffdb08">
-    <link rel="canonical" href="https://skynotsilent.github.io/true-web-clone/">
-    <meta property="og:title" content="True Web Clone">
-    <meta property="og:description" content="Clone the real site, not a screenshot. Source-first AI website cloning for animated, WebGL, Rive, Three.js, and 3D local replicas.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://skynotsilent.github.io/true-web-clone/">
-    <meta property="og:site_name" content="True Web Clone">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="True Web Clone">
-    <meta name="twitter:description" content="An AI website cloner skill for source-first local clones with real assets, animation runtimes, WebGL/3D resources, and Playwright verification.">
-    <script type="application/ld+json">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>True Web Clone · Clone, edit and test a website locally</title>
+  <meta name="description" content="An open-source agent skill for website cloning, visual editing and Playwright checks. Turn a public page into a local prototype and test its interactions on two screen sizes.">
+  <meta name="theme-color" content="#171815">
+  <link rel="canonical" href="https://skynotsilent.github.io/true-web-clone/">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="True Web Clone · One page, two releases">
+  <meta property="og:description" content="Turn a website into an editable local prototype. Watch the 32-second walkthrough.">
+  <meta property="og:url" content="https://skynotsilent.github.io/true-web-clone/">
+  <meta property="og:image" content="https://skynotsilent.github.io/true-web-clone/media/poster.jpg">
+  <meta property="og:image:width" content="1920">
+  <meta property="og:image:height" content="1080">
+  <meta property="og:image:alt" content="Two versions of the Sideform record shop, one in blue and one in yellow.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="True Web Clone · An editable local website clone">
+  <meta name="twitter:description" content="Try a new design while keeping the original and checking the interactions.">
+  <meta name="twitter:image" content="https://skynotsilent.github.io/true-web-clone/media/poster.jpg">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
       {
-        "@context": "https://schema.org",
         "@type": "SoftwareSourceCode",
         "name": "True Web Clone",
-        "description": "An OpenAI Codex skill for source-first AI website cloning with real frontend assets, animation runtimes, WebGL, Rive, Three.js, wasm, 3D resources, and Playwright verification.",
+        "description": "Open-source Codex skill and Node.js tools for local website cloning, visual editing and browser verification.",
         "codeRepository": "https://github.com/SkyNotSilent/true-web-clone",
         "url": "https://skynotsilent.github.io/true-web-clone/",
-        "programmingLanguage": ["Markdown", "JavaScript"],
-        "keywords": [
-          "AI website cloner",
-          "web clone",
-          "website mirror",
-          "animated website clone",
-          "WebGL website clone",
-          "Three.js clone",
-          "Rive clone",
-          "GSAP clone",
-          "Lottie clone",
-          "Playwright verification",
-          "Codex skill",
-          "Claude Code skill"
-        ],
-        "author": {
-          "@type": "Person",
-          "name": "SkyNotSilent"
-        },
-        "license": "https://github.com/SkyNotSilent/true-web-clone/blob/main/LICENSE"
+        "programmingLanguage": "JavaScript",
+        "runtimePlatform": "Node.js 20+",
+        "license": "https://github.com/SkyNotSilent/true-web-clone/blob/main/LICENSE",
+        "author": {"@type": "Person", "name": "SkyNotSilent", "url": "https://github.com/SkyNotSilent"}
+      },
+      {
+        "@type": "VideoObject",
+        "name": "True Web Clone | One page, two releases",
+        "description": "Capture a record label page, edit the release, then check its tracklist at desktop and mobile widths.",
+        "thumbnailUrl": "https://skynotsilent.github.io/true-web-clone/media/poster.jpg",
+        "contentUrl": "https://skynotsilent.github.io/true-web-clone/media/true-web-clone.mp4",
+        "duration": "PT32S",
+        "uploadDate": "2026-12-23"
       }
-    </script>
-    <style>
-      :root {
-        color-scheme: light;
-        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        background: #f4eee8;
-        color: #111;
-      }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        background:
-          linear-gradient(90deg, rgba(0,0,0,.08) 1px, transparent 1px) 0 0 / 42px 42px,
-          linear-gradient(0deg, rgba(0,0,0,.08) 1px, transparent 1px) 0 0 / 42px 42px,
-          #f4eee8;
-      }
-      main {
-        width: min(1120px, calc(100% - 32px));
-        margin: 0 auto;
-        padding: 64px 0;
-      }
-      .hero {
-        border: 2px solid #111;
-        border-radius: 18px;
-        background: #ffdb08;
-        padding: clamp(28px, 6vw, 72px);
-        box-shadow: 10px 10px 0 #111;
-      }
-      h1 {
-        margin: 0;
-        max-width: 780px;
-        font-size: clamp(48px, 9vw, 112px);
-        line-height: .9;
-        letter-spacing: 0;
-      }
-      .tagline {
-        margin: 28px 0 0;
-        max-width: 760px;
-        font-size: clamp(20px, 3vw, 34px);
-        line-height: 1.1;
-        font-weight: 800;
-      }
-      .lede {
-        margin: 22px 0 0;
-        max-width: 760px;
-        font-size: 20px;
-        line-height: 1.45;
-      }
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 14px;
-        margin-top: 32px;
-      }
-      a.button {
-        display: inline-flex;
-        align-items: center;
-        min-height: 48px;
-        border: 2px solid #111;
-        border-radius: 999px;
-        padding: 12px 18px;
-        background: #111;
-        color: #fff;
-        text-decoration: none;
-        font-weight: 800;
-      }
-      a.button.secondary {
-        background: #fff;
-        color: #111;
-      }
-      section {
-        margin-top: 48px;
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 18px;
-      }
-      article {
-        border: 2px solid #111;
-        border-radius: 14px;
-        background: #fff;
-        padding: 22px;
-      }
-      article:nth-child(2) { background: #18a957; }
-      article:nth-child(3) { background: #ff5a1f; }
-      article:nth-child(4) { background: #9f64ff; color: #fff; }
-      h2 {
-        margin: 0 0 12px;
-        font-size: 24px;
-      }
-      p {
-        margin: 0;
-        line-height: 1.45;
-      }
-      .seo-copy {
-        margin-top: 32px;
-        max-width: 920px;
-        font-size: 18px;
-        line-height: 1.55;
-        font-weight: 650;
-      }
-      code {
-        background: rgba(0,0,0,.08);
-        border-radius: 6px;
-        padding: 2px 6px;
-      }
-      @media (max-width: 760px) {
-        main { padding: 32px 0; }
-        section { grid-template-columns: 1fr; }
-      }
-    </style>
-  </head>
-  <body>
-    <main>
-      <div class="hero">
-        <h1>True Web Clone</h1>
-        <p class="tagline">Clone the real site, not a screenshot.</p>
-        <p class="lede">An OpenAI Codex skill for source-first AI website cloning with real assets, runtime motion, WebGL/Three.js/Rive scenes, 3D resources, and Playwright verification.</p>
-        <div class="actions">
-          <a class="button" href="https://github.com/SkyNotSilent/true-web-clone">GitHub Repository</a>
-          <a class="button secondary" href="https://units.gr/en/homepage/">Units.gr Case Source</a>
-        </div>
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="wrap">
+    <a class="brand" href="./"><img src="icon.svg" width="29" height="29" alt="">True Web Clone</a>
+    <nav aria-label="Project">
+      <a href="#film">Film</a><a href="#start">Install</a>
+      <a href="https://github.com/SkyNotSilent/true-web-clone/blob/main/README.zh-CN.md" lang="zh-CN">中文</a>
+      <a href="https://github.com/SkyNotSilent/true-web-clone">GitHub ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero wrap">
+      <div>
+        <p class="kicker">Open source &nbsp; / &nbsp; Codex skill</p>
+        <h1>Clone a page.<br><em>Make it yours.</em></h1>
+        <p class="lede">Save a working page locally. Try new copy, colors and images, then check that the interactions still work on desktop and mobile.</p>
+        <div class="actions"><a class="cta" href="#start">Get the skill <span>↓</span></a><a class="watch" href="#film">▶ &nbsp; Watch 32s</a></div>
       </div>
-      <section aria-label="Highlights">
-        <article>
-          <h2>Source First</h2>
-          <p>Reuse rendered DOM, CSS, JS, fonts, images, SVG, JSON, Lottie, and public frontend assets before rebuilding by hand.</p>
-        </article>
-        <article>
-          <h2>Motion Aware</h2>
-          <p>Detect and preserve GSAP, ScrollTrigger, Swiper, Lottie, Lenis, Three.js, videos, maps, feeds, and other runtime components.</p>
-        </article>
-        <article>
-          <h2>3D Ready</h2>
-          <p>Handle WebGL, Rive, wasm, model buffers, splats, texture folders, MSDF fonts, and late-loaded scene assets with a local 404 loop.</p>
-        </article>
-        <article>
-          <h2>Verified</h2>
-          <p>Serve locally over HTTP, inspect console errors and failed requests, then validate runtime objects and screenshots with Playwright.</p>
-        </article>
-      </section>
-      <p class="seo-copy">Built for AI agents, Claude Code users, and OpenAI Codex workflows that need a practical website cloner, animated website downloader, local website mirror, WebGL website clone workflow, or reusable skill for turning public web pages into local files.</p>
-    </main>
-  </body>
+      <figure>
+        <div class="proof">
+          <div class="bar"><i></i><i></i><i></i><span id="file">original / Night Shift</span></div>
+          <img id="shot" fetchpriority="high" alt="Night Shift album page with a blue sleeve and Tracklist button" src="media/before.jpg" width="1440" height="900">
+        </div>
+        <figcaption>
+          <div class="switch" role="group" aria-label="Compare saved screenshots"><button type="button" aria-pressed="true" data-mode="before">Original</button><button type="button" aria-pressed="false" data-mode="after">Edited</button></div>
+          <a href="demo/">Try the live original ↗</a>
+        </figcaption>
+      </figure>
+    </section>
+    <section id="film">
+      <div class="wrap">
+        <div class="section-title">
+          <div><p class="kicker">Sideform &nbsp; / &nbsp; Product film</p><h2>One page, two releases.</h2></div>
+          <a href="media/true-web-clone.mp4" download>Download MP4 ↓</a>
+        </div>
+        <video poster="media/poster.jpg" preload="metadata" playsinline controls width="1920" height="1080" aria-label="Clone and edit a record label page">
+          <source src="media/true-web-clone.mp4" type="video/mp4">
+          <track kind="captions" srclang="en" label="English" src="media/en.vtt">
+          <a href="media/true-web-clone.mp4">Open the walkthrough</a>
+        </video>
+        <details><summary>Read the walkthrough</summary><p>Capture the Night Shift release page. Open Tracklist in the reference and the local copy. Select the title in Studio, type Day Break and export edits.json. Add palette, artist and button changes to that file. Build a second version and open Explore tracks in both layouts.</p></details>
+      </div>
+    </section>
+    <section class="wrap process">
+      <div>
+        <p class="kicker">Inside the skill</p>
+        <h2>Keep the original.<br>Test a new idea.</h2>
+        <p>Pitch a redesign without touching production. Change a launch headline with the visual editor, or reuse a JSON file to build another variation.</p>
+        <p>Playwright replays the captured steps at 1440 and 390 pixels wide. Check the screenshots, visible controls and missing requests before sharing the result.</p>
+        <a href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/field-notes">Reproduce the record shop ↗</a>
+      </div>
+      <img src="media/studio.jpg" width="1440" height="900" loading="lazy" alt="Selecting the release title with the local Studio editor open">
+    </section>
+    <section id="start">
+      <div class="wrap">
+        <div class="section-title">
+          <div><p class="kicker">Start here &nbsp; / &nbsp; Node.js 20+</p><h2>Try it on a page you own.</h2></div>
+          <a class="cta" href="download/true-web-clone.zip" download>Download skill <span>↓</span></a>
+        </div>
+        <div class="steps">
+          <div>
+            <h3>01 &nbsp; Install</h3>
+            <p>Extract the ZIP into your agent’s skills folder. Open the extracted <code>true-web-clone</code> directory in a terminal and run these commands.</p>
+            <div class="snippet"><pre id="install">npm ci
+npm run browser</pre><button type="button" data-copy="install">Copy</button></div>
+          </div>
+          <div>
+            <h3>02 &nbsp; Ask your agent</h3>
+            <p>Start a fresh session and try the original Sideform demo. Replace the address and the interaction for your own project.</p>
+            <div class="snippet"><pre id="prompt">Use $true-web-clone on https://skynotsilent.github.io/true-web-clone/demo/ and make a separate version titled Day Break. Verify Tracklist opens in both versions on desktop and mobile.</pre><button type="button" data-copy="prompt">Copy</button></div>
+          </div>
+        </div>
+        <a href="https://github.com/SkyNotSilent/true-web-clone#clone-an-unfamiliar-page">Use the command line without an agent ↗</a>
+      </div>
+    </section>
+    <section class="wrap limits">
+      <h2>What counts<br>as a match?</h2>
+      <div><p>A matching screenshot can hide a broken menu. The report lists actions that ran and controls still to check. Auto-playing video, private APIs and WebGL can leave gaps. A pass only covers sampled states.</p>
+        <p>Use pages you own or have permission to reproduce. Keep third-party captures private.</p>
+        <a href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/agent-trial">Compare agent runs ↗</a>
+        <a href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/awwwards">Awwwards case notes ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><span>© 2026 SkyNotSilent</span><a href="https://github.com/SkyNotSilent/true-web-clone/blob/main/LICENSE">MIT License ↗</a></footer>
+</body>
 </html>

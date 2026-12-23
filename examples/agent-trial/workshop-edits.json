@@ -1,0 +1,4 @@
+[
+  { "selector": "h2", "text": "Sunday edition", "style": { "color": "#2246aa" } },
+  { "selector": "button[data-list]", "text": "View schedule" }
+]

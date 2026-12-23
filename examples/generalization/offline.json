@@ -1,0 +1,59 @@
+{
+  "archiveSha256": "807f5ebde966d8d1928f7cc427c905801027202d7dbc327cb13fc5be43848b48",
+  "runs": [
+    {
+      "url": "https://htmx.org/",
+      "original": "REVIEW",
+      "offline": "REVIEW",
+      "sameBaseline": true,
+      "issues": [
+        "navigation https://github.com",
+        "external xhr https://api.github.com",
+        "local desktop /repos/bigskysoftware/htmx",
+        "local mobile /repos/bigskysoftware/htmx"
+      ],
+      "sourceExclusions": [
+        "incidental https://static.cloudflareinsights.com",
+        "navigation https://github.com",
+        "external xhr https://api.github.com"
+      ],
+      "localExclusions": [],
+      "frames": 7,
+      "maxChangedPercent": 0
+    },
+    {
+      "url": "https://go.dev/doc/",
+      "original": "REVIEW",
+      "offline": "PASS",
+      "sameBaseline": true,
+      "issues": [],
+      "sourceExclusions": [
+        "incidental https://www.googletagmanager.com"
+      ],
+      "localExclusions": [
+        "desktop https://www.googletagmanager.com/gtm.js",
+        "desktop https://www.googletagmanager.com/gtm.js",
+        "mobile https://www.googletagmanager.com/gtm.js",
+        "mobile https://www.googletagmanager.com/gtm.js"
+      ],
+      "frames": 7,
+      "maxChangedPercent": 0
+    },
+    {
+      "url": "https://danluu.com/",
+      "original": "REVIEW",
+      "offline": "PASS",
+      "sameBaseline": true,
+      "issues": [],
+      "sourceExclusions": [
+        "incidental https://static.cloudflareinsights.com"
+      ],
+      "localExclusions": [
+        "desktop https://static.cloudflareinsights.com/beacon.min.js",
+        "mobile https://static.cloudflareinsights.com/beacon.min.js"
+      ],
+      "frames": 7,
+      "maxChangedPercent": 0
+    }
+  ]
+}

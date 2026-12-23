@@ -2,6 +2,8 @@
 
 This case study records a local True Web Clone run against the Oryzo AI homepage.
 
+A [separate Awwwards development run](../awwwards/) covered the same homepage on desktop and mobile. Its file count and verdict are separate from the historical run below. Wait for `#preloader` to disappear even if the document has `is-ready` and all six canvas elements.
+
 ## Source And Clone
 
 - Source URL: https://oryzo.ai/

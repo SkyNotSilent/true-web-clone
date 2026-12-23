@@ -52,3 +52,40 @@ test('the public example uses the packaged editor only on request and exports re
     await page.close();
   }
 });
+
+test('the contrast example exports a reusable artist edit on desktop and touch', async t => {
+  const engine = await chromium.launch();
+  t.after(() => engine.close());
+  for (const width of [1440, 320]) {
+    const touch = width < 600;
+    const page = await engine.newPage({ viewport: { width, height: touch ? 740 : 900 },
+      isMobile: touch, hasTouch: touch, acceptDownloads: true });
+    const errors = [];
+    page.setDefaultTimeout(5000);
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+    await page.goto(new URL('../docs/trials.html', import.meta.url).href);
+    const activate = target => touch ? target.tap() : target.click();
+    const artist = page.getByLabel('Artist name', { exact: true });
+    const name = '夜航 & <Studio>';
+    await artist.fill(name);
+    for (const [label, hex, ratio] of [['On white', '#ffffff', '1.37'], ['Dark label', '#19191a', '12.86']]) {
+      await activate(page.getByRole('button', { name: label, exact: true }));
+      assert.ok((await page.locator('#contrast').textContent()).includes(ratio));
+      assert.equal(await page.locator('#artist-preview').textContent(), name);
+      assert.equal(await page.locator('#artist-preview *').count(), 0);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      const [download] = await Promise.all([
+        page.waitForEvent('download'), activate(page.locator('#artist-file'))
+      ]);
+      assert.equal(download.suggestedFilename(), 'artist.json');
+      assert.deepEqual(JSON.parse(await readFile(await download.path(), 'utf8')), [
+        { selector: '#artist', text: name, style: { color: '#ffd966', 'background-color': hex }, after: [0, 2] }
+      ]);
+    }
+    await artist.fill('   ');
+    assert.equal(await page.locator('#artist-file').getAttribute('href'), null);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});

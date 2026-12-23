@@ -2,11 +2,13 @@
 
 **把一个网页变成可以继续改的本地原型。** 保留原件，试几套文案和视觉方案，再看菜单、轮播或曲目列表还能不能用。
 
-[看 32 秒演示](https://skynotsilent.github.io/true-web-clone/#film) · [下载 Skill](https://skynotsilent.github.io/true-web-clone/download/true-web-clone.zip) · [体验示例网页](https://skynotsilent.github.io/true-web-clone/demo/) · [English](README.md)
+[在线试改](https://skynotsilent.github.io/true-web-clone/demo/?studio=1) · [看 32 秒演示](https://skynotsilent.github.io/true-web-clone/#film) · [下载 Skill](https://skynotsilent.github.io/true-web-clone/download/true-web-clone.zip) · [交互实测](https://skynotsilent.github.io/true-web-clone/trials.html) · [English](README.md)
 
 [![True Web Clone 唱片页改版演示](docs/media/poster.jpg)](https://skynotsilent.github.io/true-web-clone/#film)
 
 这是一个开源的 Codex Skill，也可以直接在命令行使用。它用 Playwright 记录页面实际加载的 HTML、CSS、脚本、字体和媒体，在本地回放桌面和移动端操作。遇到新网址时，按页面中发现的资源和控件工作。安装包里没有针对获奖网站的专用脚本。
+
+**[免安装试改一张唱片](https://skynotsilent.github.io/true-web-clone/demo/?studio=1)**。点选 **Night Shift**，换个专辑名。点 **Preview page**，打开 **Tracklist** 看唱片滑出，再收回去。点 **Export edits** 下载改动文件，刷新页面即可重新开始。[原始示例](https://skynotsilent.github.io/true-web-clone/demo/)始终保留。
 
 ## 适合什么场景
 
@@ -25,7 +27,7 @@ npm run browser
 
 开启新会话，复制这段需求即可试用。
 
-> 用 $true-web-clone 把 https://skynotsilent.github.io/true-web-clone/demo/ 复刻到本地，保留原件。再做一个新版本，专辑名改成 Day Break，艺人改成 Sora Lane，封套换成红色，背景换成黄色。请在桌面和手机视口分别打开两版曲目列表，给我对比图和可复用的修改文件。
+> 用 $true-web-clone 把 https://skynotsilent.github.io/true-web-clone/demo/ 复刻到本地，保留原件。再做一个新版本，专辑名改成 Day Break，艺人改成 Sora Lane，封套换成红色，背景换成黄色。请在桌面和模拟触屏上分别打开、收起两版曲目列表，给我看唱片滑出和收回的过程，保留可复用的修改文件。
 
 ## 本地跑通原创案例
 
@@ -40,7 +42,7 @@ node examples/field-notes/run.mjs outputs/sideform
 node outputs/sideform/variant/serve.mjs
 ```
 
-打开终端输出的地址，点击 **Explore tracks**。按 Ctrl+C 停止服务。再次运行时请换一个新的输出目录。
+打开终端输出的地址，点击 **Explore tracks**。按 Ctrl+C 停止服务。打开 `outputs/sideform/variant/experience.html`，或[在线拖动时间轴](https://skynotsilent.github.io/true-web-clone/replay.html)，对照改版前后的动画。再次运行时请换一个新的输出目录。
 
 | 原版 Night Shift | 改版 Day Break |
 | --- | --- |
@@ -53,7 +55,7 @@ node outputs/sideform/variant/serve.mjs
 ```sh
 SKILL=skills/true-web-clone
 URL=https://skynotsilent.github.io/true-web-clone/demo/
-node "$SKILL/scripts/clone.mjs" "$URL" --out outputs/original
+node "$SKILL/scripts/clone.mjs" "$URL" --experience --out outputs/original
 node "$SKILL/scripts/edit.mjs" --studio outputs/original
 ```
 
@@ -68,7 +70,42 @@ node outputs/variant/serve.mjs
 
 请通过 `serve.mjs` 预览，修改会在浏览器中应用。`EDIT-REPORT.json` 记录初始修改和交互复测结果，仍要检查折行、可读性与交互后的内容。
 
+逐词入场的标题可以[保留动画分层，只在指定主题改色](skills/true-web-clone/references/editing.md#change-an-animated-title-in-one-theme)。例如两种模式都换文案，暗色模式用品牌金，浅色模式沿用原来的字色。
+
+**自己上手试一遍。** 已安装 Chrome 时，下面的命令会打开独立窗口，只允许页面向本地预览服务发送 GET 请求。试试录制时没点过的按钮，关窗后查看 HTTP 错误、被拦截的请求和脚本异常计数。把路径换成 `outputs/original` 可以对照原件。
+
+```sh
+node "$SKILL/scripts/play.mjs" outputs/variant --browser chrome
+node "$SKILL/scripts/play.mjs" outputs/variant --browser chrome --touch
+```
+
+## 到底复刻了多少
+
+把结论限定到**实测的屏幕和操作路径**。先在原站走一遍，再在禁止外网请求的复刻件和改版上重做。
+
+| 要确认的问题 | 如何核对 |
+| --- | --- |
+| 静态布局是否还原 | 在 `comparison.html` 看两种宽度的图片、字体、像素差异和缺失资源。 |
+| 操作是否生效 | 正反滚动、拖拽或滑动，在 `experience.html` 看输入、中间帧、目标内容和返回状态。背景动画可能掩盖控件失效。 |
+| 视频和画廊是否真的工作 | 看画面里的内容和视频播放时间。空白的三维网格同样可能响应拖拽。 |
+| 动画能否停下来 | 在同一块区域分别检查播放、暂停和恢复。长按时看中间状态，松开后再检查是否恢复。 |
+| 改版后是否仍然可用 | 核对实际字色、旁边没要求改的内容、面板展开和关闭。保留原版的检查结论。 |
+
+已知具体任务时，先运行 `node "$SKILL/scripts/clone.mjs" "$URL" --inspect --out outputs/scout`，根据 `TARGETS.json` 补全 `outputs/scout/plan.json` 的操作，再将计划交给采集命令并指定新目录。[操作计划指南](skills/true-web-clone/references/runner.md)涵盖开场采样、位移方向、触摸手势和多视频播放检查。WebGPU 或特定编码可在已安装 Chrome 时加入 `--browser chrome`。
+
 ## 使用 Skill 有什么差别
+
+[十个 Awwwards 获奖网站的 GPT‑5.6 sol 实测](examples/motion-trial/README.zh-CN.md)覆盖 WebGPU 画廊、多视频面板、轮换标题、沉浸式展览、虚拟滚动、长按文字漩涡、双转盘、生成艺术、3D 章节跳转和带实时钟面的滑动作品集。使用与不使用 Skill 的 Agent 都从干净上下文开始。我们先在 Chrome 里操作原站，再阻断副本外网请求，对复刻件和改版件重做相同动作。
+
+**[关掉面板，等两秒会怎样？](https://skynotsilent.github.io/true-web-clone/trials.html)** 在 Baseline Studio 的细化复测里，两组都播出了三支视频。无 Skill 组短暂返回首页后出现错误，使用组能继续播放。首轮恰好是无 Skill 组能返回，旧版 Skill 没能启动播放。[逐站结果和数据](examples/motion-trial/README.zh-CN.md)保留了两轮不同的任务要求和工具版本。
+
+**[暂停时点击，画布还会有反应吗？](https://skynotsilent.github.io/true-web-clone/trials.html#pulse)** booleanSequence 的两版都能激起涟漪。切换符号以后，无 Skill 版连同整个蓝白主题一起改了色。使用组只把指定的说明改黄。我们又用第二份 JSON 单独调整说明区的底色，解决白底黄字偏淡的问题。
+
+[动手改出第三版](https://skynotsilent.github.io/true-web-clone/trials.html#handoff)。修改唱片页的艺人名，比较两种底色，下载 JSON。用它生成新版后，工具还会在关闭曲目面板时再次检查署名。
+
+**还有什么会失败？** Griflan Labs 细化复测中，无 Skill 的改版在滚动后丢了作品。使用组保留了曲面画廊，拖拽时测到 11 路播放中的视频纹理，仍有文件缺失。Fine Acts 的两版都能连转两次转盘，只有无 Skill 组改对了轮换词。运行 `python3 examples/motion-trial/compare.py griflan drag --delivery both` 即可[查看逐步数据](examples/motion-trial/method.md)。
+
+### 早期截图测试
 
 两组使用相同模型、任务和浏览器工具，分别从空白会话开始。表中统计差异像素占比不超过 2% 的画面对数，pixelmatch 灵敏度为 0.1。
 
@@ -77,7 +114,7 @@ node outputs/variant/serve.mjs
 | GPT‑6，三个真实网站和一次改版 | 11/17 | 13/17 | 差距来自 Glide 手机端的两帧。两组都未完整还原 Inkfish 视频。 |
 | GPT‑5.6，合成工作坊页面及其改版 | 8/8 | 8/8 | 两组均能断开源站后加载日程。Skill 组可以直接改 JSON 生成第三版。 |
 
-每组只跑一次，多张截图来自同一页面。GPT‑6 测试早于编辑器上线，GPT‑5.6 使用本次安装包。这些数字不能推算任意网站的成功率。[查看方法和逐帧数据](examples/agent-trial/) · [Awwwards 案例](examples/awwwards/) · [15 个早期网址的失败与复测](examples/generalization/)
+每组只跑一次，多张截图来自同一页面。GPT‑6 测试早于编辑器上线，GPT‑5.6 使用当时的安装包。这些数字不能推算任意网站的成功率。[查看方法和逐帧数据](examples/agent-trial/) · [Awwwards 案例](examples/awwwards/) · [15 个早期网址的失败与复测](examples/generalization/)
 
 ## 使用边界
 

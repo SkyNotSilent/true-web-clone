@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>True Web Clone · Clone, edit and test a website locally</title>
-  <meta name="description" content="An open-source agent skill for website cloning, visual editing and Playwright checks. Turn a public page into a local prototype and test its interactions on two screen sizes.">
+  <meta name="description" content="Open-source website cloning skill for Codex. Edit a local web prototype and replay animations, menus, video, scrolling and touch gestures with Playwright.">
   <meta name="theme-color" content="#171815">
   <link rel="canonical" href="https://skynotsilent.github.io/true-web-clone/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -74,7 +74,7 @@
         </div>
         <figcaption>
           <div class="switch" role="group" aria-label="Compare saved screenshots"><button type="button" aria-pressed="true" data-mode="before">Original</button><button type="button" aria-pressed="false" data-mode="after">Edited</button></div>
-          <a href="demo/">Try the live original ↗</a>
+          <a href="demo/?studio=1">Edit this page ↗</a>
         </figcaption>
       </figure>
     </section>
@@ -96,9 +96,9 @@
       <div>
         <p class="kicker">Inside the skill</p>
         <h2>Keep the original.<br>Test a new idea.</h2>
-        <p>Pitch a redesign without touching production. Change a launch headline with the visual editor, or reuse a JSON file to build another variation.</p>
-        <p>Playwright replays the captured steps at 1440 and 390 pixels wide. Check the screenshots, visible controls and missing requests before sharing the result.</p>
-        <a href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/field-notes">Reproduce the record shop ↗</a>
+        <p><a href="demo/?studio=1">Open the editor in your browser ↗</a> and select Night Shift. Change the title, choose Preview page and open Tracklist. Watch the vinyl slide out and back.</p>
+        <p>Export edits saves a JSON file you can apply to a local copy. Refresh to start over. The <a href="demo/">original demo</a> stays unchanged.</p>
+        <a href="replay.html">Compare the recorded motion ↗</a>
       </div>
       <img src="media/studio.jpg" width="1440" height="900" loading="lazy" alt="Selecting the release title with the local Studio editor open">
     </section>
@@ -118,7 +118,7 @@ npm run browser</pre><button type="button" data-copy="install">Copy</button></di
           <div>
             <h3>02 &nbsp; Ask your agent</h3>
             <p>Start a fresh session and try the original Sideform demo. Replace the address and the interaction for your own project.</p>
-            <div class="snippet"><pre id="prompt">Use $true-web-clone on https://skynotsilent.github.io/true-web-clone/demo/ and make a separate version titled Day Break. Verify Tracklist opens in both versions on desktop and mobile.</pre><button type="button" data-copy="prompt">Copy</button></div>
+            <div class="snippet"><pre id="prompt">Use $true-web-clone on https://skynotsilent.github.io/true-web-clone/demo/ and make a separate version titled Day Break. Open and close Tracklist in both versions with desktop and touch input. Show the record moving in experience.html.</pre><button type="button" data-copy="prompt">Copy</button></div>
           </div>
         </div>
         <a href="https://github.com/SkyNotSilent/true-web-clone#clone-an-unfamiliar-page">Use the command line without an agent ↗</a>
@@ -126,10 +126,11 @@ npm run browser</pre><button type="button" data-copy="install">Copy</button></di
     </section>
     <section class="wrap limits">
       <h2>What counts<br>as a match?</h2>
-      <div><p>A matching screenshot can hide a broken menu. The report lists actions that ran and controls still to check. Auto-playing video, private APIs and WebGL can leave gaps. A pass only covers sampled states.</p>
+      <div><p>A matching screenshot can hide a broken menu. Try the same input on the source, the offline page and the redesign. Check the transition, the result and the way back. Video clocks, gesture direction and missing requests give you evidence for the tested path. Other routes and backend behavior remain outside that check.</p>
         <p>Use pages you own or have permission to reproduce. Keep third-party captures private.</p>
-        <a href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/agent-trial">Compare agent runs ↗</a>
-        <a href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/awwwards">Awwwards case notes ↗</a>
+        <a href="trials.html">Explore ten Awwwards motion tests ↗</a>
+        <a href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/motion-trial">Read the trial data ↗</a>
+        <a href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/field-notes">Reproduce the record shop ↗</a>
       </div>
     </section>
   </main>

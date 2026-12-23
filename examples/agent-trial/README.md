@@ -30,7 +30,7 @@ On [Inkfish](https://inkfishnyc.com/) the plain version approximated the layout 
 
 ## Offline workshop · GPT-5.6
 
-Model `gpt-5.6-luna`, low reasoning, eight minutes per arm. This controlled test used [the packaged skill](../../docs/download/true-web-clone.zip) and a new [synthetic source](fixture.mjs) with varying panel IDs. An initial setup attempt used a mistyped workspace path and did not load the skill. We excluded that pair before scoring and restarted **both** arms with fresh agents.
+Model `gpt-5.6-luna`, low reasoning, eight minutes per arm. This controlled test used [the December 23 build](https://github.com/SkyNotSilent/true-web-clone/blob/918edfc6ddc36e8abd72107873368ffd0659b873/docs/download/true-web-clone.zip) and a new [synthetic source](fixture.mjs) with varying panel IDs. An initial setup attempt used a mistyped workspace path and did not load the skill. We excluded that pair before scoring and restarted **both** arms with fresh agents.
 
 Run `node examples/agent-trial/fixture.mjs` and give the printed address to each agent in a fresh directory. The fixture is evaluation material. It ships separately from the skill.
 

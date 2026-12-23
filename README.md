@@ -2,7 +2,7 @@
 
 **Turn a public web page into an editable local prototype.** Keep an original, try a redesign and check that the interactions still work.
 
-[Watch the 32-second film](https://skynotsilent.github.io/true-web-clone/#film) · [Download the skill](https://skynotsilent.github.io/true-web-clone/download/true-web-clone.zip) · [Live demo](https://skynotsilent.github.io/true-web-clone/demo/) · [简体中文](README.zh-CN.md)
+[Try the editor](https://skynotsilent.github.io/true-web-clone/demo/?studio=1) · [Watch 32s](https://skynotsilent.github.io/true-web-clone/#film) · [Download the skill](https://skynotsilent.github.io/true-web-clone/download/true-web-clone.zip) · [Motion tests](https://skynotsilent.github.io/true-web-clone/trials.html) · [简体中文](README.zh-CN.md)
 
 [![Night Shift becomes Day Break in the True Web Clone walkthrough](docs/media/poster.jpg)](https://skynotsilent.github.io/true-web-clone/#film)
 
@@ -11,6 +11,8 @@ True Web Clone is an open-source **Codex skill** and a **Node.js command line to
 - **Designers** can try new copy and brand colors on a working page before touching production.
 - **Developers** can check a migration against a frozen reference, down to a menu, a lazy image or a missing font.
 - **Teams** can build several options from one capture. An edits file records what changed and a browser report shows what was tested.
+
+**[Try an edit in your browser](https://skynotsilent.github.io/true-web-clone/demo/?studio=1)**. Pick **Night Shift**, type a new album title, choose **Preview page** and open **Tracklist**. Watch the record slide out. Choose **Export edits** to keep your changes as JSON. Reload to start over. The [unedited demo](https://skynotsilent.github.io/true-web-clone/demo/) stays intact.
 
 ## Try it in Codex
 
@@ -23,7 +25,7 @@ npm run browser
 
 Start a new session and try this prompt with the included demo.
 
-> Use $true-web-clone on https://skynotsilent.github.io/true-web-clone/demo/ . Keep an original and make another release called Day Break by Sora Lane. Change the sleeve to red and the paper to yellow. Open the tracklist on both versions at desktop and mobile widths and show me what changed.
+> Use $true-web-clone on https://skynotsilent.github.io/true-web-clone/demo/ . Keep an original and make another release called Day Break by Sora Lane. Change the sleeve to red and the paper to yellow. Open and close the tracklist on both versions with desktop and touch input. Show me the record sliding out and back in experience.html.
 
 ## Reproduce the demo from a checkout
 
@@ -38,7 +40,7 @@ node examples/field-notes/run.mjs outputs/sideform
 node outputs/sideform/variant/serve.mjs
 ```
 
-Follow the printed address and select **Explore tracks**. Press Ctrl+C to stop the preview. [Compare both versions and see the four edits](examples/field-notes/).
+Follow the printed address and select **Explore tracks**. Press Ctrl+C to stop the preview. Open `outputs/sideform/variant/experience.html` or [scrub the recorded transitions online](https://skynotsilent.github.io/true-web-clone/replay.html). [See the two actions and four edits](examples/field-notes/).
 
 | Original · Night Shift | Variant · Day Break |
 | --- | --- |
@@ -51,11 +53,25 @@ From the checkout, replace `URL` with a page you have permission to reproduce. E
 ```sh
 SKILL=skills/true-web-clone
 URL=https://skynotsilent.github.io/true-web-clone/demo/
-node "$SKILL/scripts/clone.mjs" "$URL" --out outputs/original
+node "$SKILL/scripts/clone.mjs" "$URL" --experience --out outputs/original
 node outputs/original/serve.mjs
 ```
 
 Open `outputs/original/comparison.html` for source, replay and pixel differences. Read `BRIEF.json` for attempted and untested controls. If your mobile menu or second tab was missed, [target the observed control](skills/true-web-clone/references/runner.md) in a fresh capture. Recheck a repaired local copy with `node "$SKILL/scripts/clone.mjs" --verify outputs/original`.
+
+### How much of the page works?
+
+Treat a clone as verified for **specific actions on specific screens**. Test the source, repeat offline and try again after editing.
+
+| Question | Evidence to check |
+| --- | --- |
+| Does it look right? | Compare both layouts, assets, fonts and missing requests in `comparison.html`. |
+| Does the input work? | Drag, wheel or swipe in both directions. In `experience.html` inspect the transition, the destination and the way back. A moving background can mask a frozen control. |
+| Does media actually play? | Check the visible content and advancing video clocks. An empty 3D grid can still react to a drag. |
+| Can the animation stop? | Watch the same region while playing, paused and playing again. Check a transient label during the action and the settled state after release. |
+| Did the edit survive? | Inspect real text color, adjacent elements, the open panel and its return state. Edit checks keep the original result separate. |
+
+For a named interaction, start with `node "$SKILL/scripts/clone.mjs" "$URL" --inspect --out outputs/scout`. Use `TARGETS.json` to fill in the steps in `outputs/scout/plan.json` and capture it into a new folder. The [plan guide](skills/true-web-clone/references/runner.md) covers entrance sampling, signed movement, touch gestures and checking several videos. Add `--browser chrome` for an installed Google Chrome when the page needs WebGPU or additional codecs.
 
 ## Edit the copy
 
@@ -72,7 +88,28 @@ node outputs/variant/serve.mjs
 
 The variant has its own assets, change list and server. Changes apply in the browser, so use `serve.mjs` for the preview. The [editing guide](skills/true-web-clone/references/editing.md) covers JSON for image replacements, typography and CSS variables. Edit the JSON and choose a new destination to try another direction. `EDIT-REPORT.json` checks the requested changes and replays the captured steps. Inspect the screenshots for wrapping and contrast.
 
+**Try an unrecorded path.** With Chrome installed, open an isolated window and go one step past the captured sequence. The page can make GET requests only to the local replay. Close the window for HTTP error, blocked request and script exception counts. Repeat with `outputs/original`.
+
+```sh
+node "$SKILL/scripts/play.mjs" outputs/variant --browser chrome
+node "$SKILL/scripts/play.mjs" outputs/variant --browser chrome --touch
+```
+
+For a title that animates word by word, [preserve its layers and limit color to a theme](skills/true-web-clone/references/editing.md#change-an-animated-title-in-one-theme). The JSON can change the label in both modes and leave the site's own light-mode color intact.
+
 ## What did the skill change?
+
+[Ten Awwwards sites tested with GPT-5.6 sol](examples/motion-trial/) cover a WebGPU gallery, a video panel, rotating headlines, an immersive exhibition, virtual scrolling, a press-and-hold scene, two spinning wheels, generative art, a 3D story with chapter jumps and a live clock with a swipeable portfolio. We used fresh contexts with and without the skill. We exercised each source in Chrome, blocked outside requests for the copies and repeated the journey after editing.
+
+**[What happens after you close the panel?](https://skynotsilent.github.io/true-web-clone/trials.html)** On Baseline Studio, both agents in the follow-up trial got three videos playing. The unaided replay briefly returned home and then showed an error. The skill-assisted replay kept playing. In the first trial the unaided replay returned successfully and the older skill lost playback. The [case notes and measurements](examples/motion-trial/) keep the different prompts and builds separate.
+
+**[Can a paused page still react?](https://skynotsilent.github.io/true-web-clone/trials.html#pulse)** Both booleanSequence redesigns produced a ripple when tapped during Pause. Switch the symbol set and the difference becomes visible. The unaided edit changed the whole blue theme. The assisted one kept the yellow confined to the requested sentence. We used a second JSON file to improve its readability on white.
+
+**What can still break?** On Griflan Labs the unaided redesign in the follow-up lost the artwork after scrolling. The assisted one kept a curved wall and 11 advancing video textures during the drag, with some files still missing. On Fine Acts both redesigns spun the wheels twice. Only the unaided one changed the rotating phrase correctly. [Inspect the data locally](examples/motion-trial/method.md) with `python3 examples/motion-trial/compare.py griflan drag --delivery both`.
+
+[Try a third design](https://skynotsilent.github.io/true-web-clone/trials.html#handoff) by editing the artist credit in the record shop example. Compare the two backgrounds and download an edit file that also checks the credit after you close the tracklist.
+
+### Earlier screenshot tests
 
 We gave independent, fresh agents the same tasks and browser tools, with or without the skill. Counts below are **paired screenshots with at most 2% different pixels**, using pixelmatch at sensitivity 0.1.
 
@@ -81,7 +118,7 @@ We gave independent, fresh agents the same tasks and browser tools, with or with
 | GPT-6 · Bootstrap, Glide and Inkfish | 11/17 | 13/17 | Both extra matches came from Glide on mobile. Both agents missed the full Inkfish video experience. |
 | GPT-5.6 · synthetic workshop, original and variant | 8/8 | 8/8 | Both loaded the schedule offline. The skill delivered a reusable command that built a third version from changed JSON. |
 
-These are single runs with related frames. The public-page trial predates Studio. The synthetic task used the packaged editor. They cannot establish a general success rate. [Read the methods, gaps and per-frame results](examples/agent-trial/).
+These are single runs with related frames. The public-page trial predates Studio. The synthetic task used an earlier packaged editor. They cannot establish a general success rate. [Read the methods, gaps and per-frame results](examples/agent-trial/).
 
 **More evidence** · [Awwwards case notes](examples/awwwards/) · [15 early URL trials, including failures](examples/generalization/) · [3D and WebGL troubleshooting](skills/true-web-clone/references/complex-motion-3d.md)
 

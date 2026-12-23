@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Can an AI website clone keep the motion? 10 Awwwards tests · True Web Clone</title>
+  <meta name="description" content="Compare GPT-5.6 sol with and without True Web Clone on ten motion-heavy sites. Explore video clocks, touch gestures, 3D chapter jumps, WebGPU textures and edits.">
+  <meta name="theme-color" content="#171815">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Does the video keep playing after you close the panel?">
+  <meta property="og:description" content="Check video clocks, a tap on a paused canvas and which edits stayed local in ten Awwwards trials.">
+  <meta property="og:image" content="https://skynotsilent.github.io/true-web-clone/media/panel-check.png">
+  <meta property="og:image:alt" content="After Close the reference and assisted homepage videos keep playing. An error interrupts the unaided redesign.">
+  <meta property="og:url" content="https://skynotsilent.github.io/true-web-clone/trials.html">
+  <link rel="canonical" href="https://skynotsilent.github.io/true-web-clone/trials.html">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="trials.css">
+  <script defer src="clocks.js"></script>
+  <script defer src="trials.js"></script>
+</head>
+<body>
+  <header class="wrap">
+    <a class="brand" href="./"><img src="icon.svg" width="29" height="29" alt="">True Web Clone</a>
+    <nav aria-label="Project"><a href="replay.html">Replay a demo</a><a href="#cases">Cases</a><a href="./#start">Install ↗</a></nav>
+  </header>
+  <main>
+    <section class="intro wrap">
+      <p class="kicker">Field notes &nbsp; / &nbsp; 10 sites &nbsp; / &nbsp; GPT-5.6 sol</p>
+      <h1>Close the panel.<br><em>Wait two seconds.</em></h1>
+      <p class="lede">In the follow-up, both edited copies played three videos. Both seemed to return home. Then one page failed.</p>
+    </section>
+    <section class="wrap study" aria-labelledby="title">
+      <div class="controls">
+        <div><p class="kicker">01 &nbsp; / &nbsp; Video playback</p>
+          <h2 id="title"><a href="https://www.awwwards.com/sites/baseline-studio">Baseline Studio ↗</a></h2>
+        </div>
+        <div class="switch" role="group" aria-label="Test round" id="round">
+          <button aria-pressed="false" data-group="first">First trial</button>
+          <button aria-pressed="true" data-group="second">Follow-up</button>
+        </div>
+        <div class="switch" role="group" aria-label="Delivery" id="delivery">
+          <button aria-pressed="false" data-group="original">Clone</button>
+          <button aria-pressed="true" data-group="variant">Redesign</button>
+        </div>
+      </div>
+      <div id="chart" hidden>
+        <div class="legend"><span>Homepage video</span><span>Panel clips</span><span>Error page</span></div>
+        <div class="ruler" aria-hidden="true"><span>−3s</span><span>Close</span><span>+2s</span></div>
+        <div id="lanes"></div>
+        <div class="player"><button type="button" id="startPlay">Replay</button>
+          <input type="range" id="instant" aria-label="Milliseconds from closing the panel" min="-3000" max="2100" step="1" value="2100">
+          <output for="instant" id="time">+2.10s</output>
+        </div>
+        <p id="finding" aria-live="polite"></p>
+      </div>
+      <noscript><p>In the follow-up the unaided redesign showed an error by the 733 ms sample. Playback continued with the skill. In the first trial the older skill failed to start playback and the unaided page returned successfully.</p></noscript>
+      <details><summary>How to read these measurements</summary>
+        <p>We opened Services on the 1440 × 900 homepage, then closed it. Each mark represents a browser sample with a running, ready video in the viewport. The upper row tracks the homepage video. The next three rows track clips in the panel. A gap means no qualifying player at that sample. A video can run behind an overlay.</p>
+        <p>Drag the slider to read the last sampled playback time of the homepage video and the number of panel players. The error marker comes from checking the recorded frames. Sample times include capture latency. The exact time of failure falls between samples.</p>
+        <p>These are recorded measurements. The original pages, frames and media stay private. The reference stays the same when you switch delivery. Each follow-up agent received the more detailed task, and the skill also changed. Compare arms within a round. Differences between rounds cannot isolate either change.</p>
+      </details>
+    </section>
+    <section class="wrap study" id="pulse" aria-labelledby="pulse-title">
+      <div class="controls">
+        <div><p class="kicker">02 &nbsp; / &nbsp; Generative art</p>
+          <h2 id="pulse-title"><a href="https://www.awwwards.com/sites/booleansequence">booleanSequence ↗</a></h2>
+        </div>
+        <div id="size" class="switch" role="group" aria-label="Screen" hidden>
+          <button aria-pressed="true" data-size="desktop">Desktop</button>
+          <button aria-pressed="false" data-size="mobile">Touch</button>
+        </div>
+      </div>
+      <p class="lede">Pause the animation. Tap the still canvas. A wave should spread, settle and wait for you to press play.</p>
+      <div class="legend"><span>Reference</span><span>Without skill</span><span>With skill</span></div>
+      <div id="peaks" hidden>
+        <p class="units">Peak change in the sampled area · two redesigns</p>
+        <div id="bars" aria-live="polite"></div>
+      </div>
+      <p class="takeaway">All three stopped, reacted to the tap and went still again. The difference showed up in the edit. Only the introductory sentence was meant to turn yellow.</p>
+      <div class="scope">
+        <div><small>Without skill</small><b id="count">75,893</b>yellow pixels in the canvas sample</div>
+        <div><small>With skill</small><b>0</b>yellow pixels in the same area</div>
+      </div>
+      <p class="takeaway">In the blue and white mode, the unaided edit also recolored the title and canvas. In other modes its sentence lost the yellow. The skill kept the text yellow in all three modes. Yellow on white was still hard to read.</p>
+      <details><summary>What did we count?</summary>
+        <p>We compared the same area in every run at a given width. Peak change is the largest fraction of sampled pixels that differed from the previous step’s final image. The scene varies each time. A larger wave earns no extra credit.</p>
+        <p>For the color check we counted pixels near #ffd966 in a separate rectangle away from the sentence, just after switching to the greater-than and less-than symbols. We checked the images too. The two screen sizes use different rectangles, so compare within each size. Touch input was emulated.</p>
+        <a href="https://github.com/SkyNotSilent/true-web-clone/blob/main/examples/motion-trial/observations.csv">Read the individual steps ↗</a>
+      </details>
+      <div id="handoff" hidden>
+        <div class="controls">
+          <div><p class="kicker">After the trial &nbsp; / &nbsp; A third design</p>
+            <h3>Keep the yellow. Change its background.</h3>
+          </div>
+          <div id="palette" class="switch" role="group" aria-label="Label background">
+            <button aria-pressed="false" data-paper="light">On white</button>
+            <button aria-pressed="true" data-paper="dark">Dark label</button>
+          </div>
+        </div>
+        <p class="takeaway">In a separate check, we gave the sentence a dark background. Contrast rose from 1.37 to 12.86 on the white theme. The canvas kept its colors. One transition still needed review.</p>
+        <div class="try-label">
+          <div>
+            <label for="artist-name">Artist name</label>
+            <input id="artist-name" value="Sora Lane" maxlength="32" autocomplete="off" required>
+          </div>
+          <div class="label-sample">
+            <output id="contrast" aria-live="polite"></output>
+            <span id="artist-preview" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="controls">
+          <a id="artist-file" download="artist.json" class="cta">Download artist.json ↓</a>
+          <p>Try the same colors on the artist credit in our Sideform demo. Your text stays in this browser.</p>
+        </div>
+        <details><summary>Apply this edit to the record shop</summary>
+          <p>Run the <a href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/field-notes">local demo</a> to create the original. Save the download in the repository root, then run these commands there. Choose a fresh output directory each time.</p>
+          <pre>node skills/true-web-clone/scripts/edit.mjs outputs/sideform/original artist.json --out outputs/artist
+node skills/true-web-clone/scripts/play.mjs outputs/artist --browser chrome</pre>
+          <p>The file targets just the artist credit and checks it again after closing the tracklist. The ratio here estimates contrast for two flat colors. Check the rendered page for legibility.</p>
+        </details>
+      </div>
+    </section>
+    <section class="wrap" id="cases">
+      <p class="kicker">03 – 10 &nbsp; / &nbsp; More interactions</p>
+      <h2>What else held up?</h2>
+      <p class="lede">Fresh agents built a local page and a redesign. We used Chrome to exercise each public reference, then repeated the actions with outside requests blocked on the copies.</p>
+      <article><h3><a href="https://www.awwwards.com/sites/griflan-labs">Griflan Labs ↗</a><small>WebGPU gallery</small></h3>
+        <p>The first assisted copy showed moving grid lines with no artwork. The unaided redesign had 13 advancing video textures during the desktop drag. In a fresh, more specific pair the unaided wall went blank on scroll. The assisted drag had 11 moving textures, with some clips still missing.</p></article>
+      <article><h3><a href="https://www.awwwards.com/sites/loopsii">Loopsii ↗</a><small>Rotating headline</small></h3>
+        <p>Changing a paragraph also turned the neighboring headline blue in the unaided copy. The skill kept the title’s color. Its first capture still missed scripts.</p></article>
+      <article><h3><a href="https://www.awwwards.com/sites/monet-100">Monet 100 ↗</a><small>Immersive exhibition</small></h3>
+        <p>Both copies reached the gallery and reversed direction. A second route to Water Lilies exposed missing images in both. We tested with sound switched off.</p></article>
+      <article><h3><a href="https://www.awwwards.com/sites/watson">Watson ↗</a><small>Virtual scrolling</small></h3>
+        <p>Document scroll stayed at zero as the scene moved. A swipe from the clear margin brought all versions back. The assisted agent patched its editor to retain an underline.</p></article>
+      <article><h3><a href="https://www.awwwards.com/sites/the-content-architecture">The Content Architecture ↗</a><small>Press and hold</small></h3>
+        <p>In the third pair the unaided redesign lost the vortex on touch and left the old caption beside the new one. The assisted copy kept the scene and changed all three texts. The shorter paragraph still occupied six narrow lines.</p></article>
+      <article><h3><a href="https://www.awwwards.com/sites/fine-acts">Fine Acts ↗</a><small>Two spinning wheels</small></h3>
+        <p>Both copies scrolled to the wheels, spun them twice and returned to the headline. Only the unaided redesign changed the rotating phrase correctly. The assisted copy updated the work subtitle but retained the old phrase.</p></article>
+      <article><h3><a href="https://www.awwwards.com/sites/yogi-suria-one-thread">One Thread ↗</a><small>3D chapter jumps</small></h3>
+        <p>Both agents kept the 3D journey intact on the muted route. We jumped to Chapter 4, stepped back to Chapter 2 and returned to the start. Both redesigns kept the new gold heading. The camera timing varied.</p></article>
+      <article><h3><a href="https://www.awwwards.com/sites/quynh-folio">Quynh Folio ↗</a><small>Clock and carousel</small></h3>
+        <p>Both redesigns kept the new mint title in dark mode and restored the original color in light mode. On touch we opened the clock, tapped its label and selected Work. Both returned to the portrait. Both missed the live cookie prompt.</p></article>
+    </section>
+    <section class="wrap report">
+      <h2>Check the evidence.</h2>
+      <p>One run per arm in each pair. The 390 × 844 screen uses emulated touch. These observations cover selected journeys and cannot establish a whole-site success rate.</p>
+      <div class="actions"><a class="cta" href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/motion-trial">Read the trial data ↗</a>
+        <a href="replay.html">Try the record shop replay ↗</a></div>
+    </section>
+  </main>
+  <footer class="wrap"><span>© 2026 SkyNotSilent</span><a href="https://github.com/SkyNotSilent/true-web-clone">GitHub ↗</a></footer>
+</body>
+</html>

@@ -102,6 +102,12 @@ export function inspectView(includeTargets = false) {
     // Individual line numbers will differ at other viewport widths.
     function editHint(el) {
       const direct = plain(el);
+      if (!window.__next_f && direct.length && el.textContent.length <= 800 &&
+          el.matches('h1,h2,h3,h4,h5,h6,p') && !el.closest('a,button,form,[contenteditable],[role=button],[role=link]') &&
+          el.children.length && [...el.childNodes].every(n => n.nodeType === Node.TEXT_NODE ||
+            (n.nodeName === 'BR' && !n.attributes.length))) {
+        return { matchText: normalize([...el.childNodes].map(n => n.textContent).join(' ')), timing: 'before' };
+      }
       if (direct.length === 1 && direct[0].length <= 600) {
         const matchText = normalize(direct[0].data);
         return el.children.length ? { matchText, preserveChildren: true } : { matchText };
@@ -127,7 +133,7 @@ export function inspectView(includeTargets = false) {
       });
       if (lineSelector) return { matchText: normalize(el.textContent), lineSelector };
     }
-    const main = 'button,summary,[role=button],a[href],h1,h2,h3,p';
+    const main = 'button,summary,[role=button],a[href],h1,h2,h3,h4,h5,h6,p';
     const elements = [...document.querySelectorAll(main)];
     const groups = [];
     // Include non-semantic line groups and short labels below the controls.
@@ -152,7 +158,7 @@ export function inspectView(includeTargets = false) {
       if (!hit && !edit?.wordSelector) continue;
       if (!el.matches(main) && !edit) continue;
       if (edit?.lineSelector || edit?.wordSelector) groups.push(el);
-      const attr = aria && !edit?.wordSelector && el.localName + '[aria-label="' + CSS.escape(aria) + '"]';
+      const attr = aria && !edit?.wordSelector && !edit?.timing && el.localName + '[aria-label="' + CSS.escape(aria) + '"]';
       const selector = attr && document.querySelectorAll(attr).length === 1 ? attr :
         el.localName === 'h1' && document.querySelectorAll('h1').length === 1 ? 'h1' : path(el);
       targets.push({ tag: el.localName, label, selector, leaf: !el.children.length, ...(edit && { edit }) });

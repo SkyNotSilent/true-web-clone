@@ -3,27 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>True Web Clone · Clone, edit and test a website locally</title>
-  <meta name="description" content="Open-source website cloning skill for Codex. Edit a local web prototype and replay animations, menus, video, scrolling and touch gestures with Playwright.">
+  <title>True Web Clone · Clone a website, edit it and test it offline</title>
+  <meta name="description" content="Give Codex a URL, edit the local copy in a follow-up prompt and replay clicks, scroll animations and touch gestures offline. Or start from an Awwwards-inspired brief.">
   <meta name="theme-color" content="#171815">
   <link rel="canonical" href="https://skynotsilent.github.io/true-web-clone/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <meta property="og:type" content="website">
   <meta property="og:title" content="True Web Clone · Clone, edit and replay interactive websites">
-  <meta property="og:description" content="Drag a 3D sculpture, remix a headline or swap a cover photo. Watch the 24-second film and try four live examples.">
+  <meta property="og:description" content="Watch a URL become an editable local website. See one prompt change a record shop, then open the tracklist on desktop and touch.">
   <meta property="og:url" content="https://skynotsilent.github.io/true-web-clone/">
   <meta property="og:image" content="https://skynotsilent.github.io/true-web-clone/media/poster.jpg">
   <meta property="og:image:width" content="1920">
   <meta property="og:image:height" content="1080">
-  <meta property="og:image:alt" content="True Web Clone with an interactive metal sculpture and live website examples.">
+  <meta property="og:image:alt" content="True Web Clone turns Night Shift into Day Break with a new sleeve and the same working tracklist.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="True Web Clone · An editable local website clone">
   <meta name="twitter:description" content="Try a new design while keeping the original and checking the interactions.">
   <meta name="twitter:image" content="https://skynotsilent.github.io/true-web-clone/media/poster.jpg">
-  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="site.css?v=30">
   <link rel="stylesheet" href="play/live.css">
-  <script defer src="site.js"></script>
-  <script defer src="play/live.js"></script>
+  <script defer src="site.js?v=30"></script>
+  <script defer src="play/live.js?v=30"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -41,11 +41,12 @@
       },
       {
         "@type": "VideoObject",
-        "name": "True Web Clone | Four websites in motion",
-        "description": "See a WebGL sculpture, kinetic type, new photos and a record sleeve in action. Edit the title in Studio and try the controls again.",
+        "name": "True Web Clone | From URL to editable site",
+        "description": "Clone an interactive record shop, edit it in one prompt and replay the same clicks. Then build an original lamp showroom from a brief.",
         "thumbnailUrl": "https://skynotsilent.github.io/true-web-clone/media/poster.jpg",
         "contentUrl": "https://skynotsilent.github.io/true-web-clone/media/true-web-clone.mp4",
-        "duration": "PT24S",
+        "duration": "PT30S",
+        "inLanguage": ["en", "zh-Hans"],
         "uploadDate": "2026-12-24"
       }
     ]
@@ -66,9 +67,10 @@
     <section class="hero wrap">
       <div>
         <p class="kicker">Open source &nbsp; / &nbsp; Codex skill</p>
-        <h1>Clone a page.<br><em>Keep it moving.</em></h1>
-        <p class="lede">Save a working copy. Change the words, colors and images. Replay the same gestures to see what still works.</p>
-        <div class="actions"><a class="cta" href="#start">Get the skill <span>↓</span></a><a class="watch" href="#film">▶ &nbsp; Watch 24s</a></div>
+        <h1>Clone a page.<br><em>Then change it.</em></h1>
+        <p class="lede">Give Codex a URL. Keep a local copy, describe your changes in one sentence and try the same clicks offline.</p>
+        <div class="actions"><a class="cta" href="#start">Get the skill <span>↓</span></a><a class="watch" href="#film">▶ &nbsp; Watch 30s</a></div>
+        <a class="no-url" href="#brief">No URL yet? Start from a brief ↗</a>
       </div>
       <figure aria-label="Interactive examples">
         <div id="samples" role="group" aria-label="Choose a site"></div>
@@ -77,44 +79,68 @@
           <div class="choose" role="group" aria-label="Version"><button type="button" aria-pressed="true" data-version="original">Original</button><button type="button" data-version="edited">Edited</button></div>
           <a id="customize" href="play/">Edit it yourself ↗</a>
         </figcaption>
+        <p id="live-hint" role="status"></p>
         <noscript><a href="play/">Open the playground</a> with JavaScript enabled.</noscript>
       </figure>
     </section>
     <section id="film">
       <div class="wrap">
         <div class="section-title">
-          <div><p class="kicker">Product film &nbsp; / &nbsp; 24s at 60 fps</p><h2>Four sites in motion.</h2></div>
-          <a href="media/true-web-clone.mp4" download>Download original MP4 ↓</a>
+          <div><p class="kicker" data-zh="功能演示　/　30 秒 · 60 帧">Product film &nbsp; / &nbsp; 30 seconds at 60 fps</p><h2 data-zh="一个网址，一句话改版。">One URL. A new release.</h2></div>
+          <div class="film-tools">
+            <div class="choose" id="language" role="group" aria-label="On-screen language" hidden>
+              <button type="button" data-lang="en" aria-pressed="true">English</button>
+              <button type="button" data-lang="zh" aria-pressed="false" lang="zh-CN">中文</button>
+            </div>
+            <a href="media/true-web-clone.mp4" download id="save-film">Download MP4 ↓</a>
+          </div>
         </div>
-        <video poster="media/poster.jpg" preload="none" playsinline controls width="1920" height="1080" aria-label="Clone, edit and interact with four example websites">
-          <source src="media/stream.mp4" type="video/mp4">
-          <source src="media/true-web-clone.mp4" type="video/mp4">
-          <track kind="captions" srclang="en" label="English" src="media/en.vtt">
-          <track kind="subtitles" srclang="zh-Hans" label="简体中文" src="media/zh.vtt">
+        <video poster="media/poster.jpg?v=30" preload="none" playsinline controls width="1920" height="1080" aria-label="Clone and edit a record shop, then build a lamp showroom from a brief">
+          <source src="media/stream.mp4?v=30" type="video/mp4">
+          <source src="media/true-web-clone.mp4?v=30" type="video/mp4">
+          <track kind="captions" srclang="en" label="English" src="media/en.vtt?v=30">
+          <track kind="subtitles" srclang="zh-Hans" label="简体中文" src="media/zh.vtt?v=30">
           <a href="media/true-web-clone.mp4">Open the walkthrough</a>
         </video>
         <div id="chapters" role="group" aria-label="Play a chapter" hidden>
-          <button data-frame="0"><span>00:00</span> Rotate</button>
-          <button data-frame="206"><span>00:03</span> Hold</button>
-          <button data-frame="412"><span>00:07</span> Swipe</button>
-          <button data-frame="617"><span>00:10</span> Edit</button>
-          <button data-frame="823"><span>00:14</span> Tracks</button>
-          <button data-frame="1029"><span>00:17</span> Touch</button>
-          <button data-frame="1234"><span>00:21</span> Remix</button>
+          <button data-frame="0"><span>00:00</span> URL</button>
+          <button data-frame="338"><span>00:05</span> Copy</button>
+          <button data-frame="450"><span>00:07</span> Compare</button>
+          <button data-frame="675"><span>00:11</span> Prompt</button>
+          <button data-frame="900"><span>00:15</span> Result</button>
+          <button data-frame="1100"><span>00:18</span> Touch</button>
+          <button data-frame="1350"><span>00:22</span> No URL</button>
         </div>
-        <details><summary>Read the walkthrough</summary><p>Drag the metal sculpture and change its finish. Hold the moving type, then release it. Swap the running cover for a cycling photo and swipe to the next story. In Studio, rename Night Shift to Day Break and export the edit. Add the sleeve colors and artist to that file, then open the redesigned tracklist. Try the controls on a phone.</p></details>
-        <p class="film-links"><a href="play/">Try the four sites ↗</a><a href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/playground">Reproduce the captures ↗</a></p>
+        <details><summary data-zh="阅读操作说明">Read the walkthrough</summary>
+          <p data-zh="把 Sideform 的网址交给 Codex。在原网站和本地副本上分别打开并收起曲目。再说一句，把专辑换成 Sora Lane 的 Day Break，红色封套配黄色背景，按钮改成 Explore tracks。点开新按钮，唱片依然能滑出和收回。">Paste the Sideform address into Codex. On the live site and on the local copy, open Tracklist and close it again. Ask for Day Break by Sora Lane, a red sleeve on yellow and an Explore tracks button. Open the tracklist on the new version. The record still slides out and back in.</p>
+          <p data-zh="最后从零开始。先去 Awwwards 找交互参考，再做独立的 ORBIT 灯具展厅。切到夜晚、开灯，拖动灯具就能看到光斑移动。">The last scene starts with a different brief. Find interaction ideas on Awwwards and build an original lamp showroom. Switch to night, turn the lamp on and drag it to move the light.</p>
+          <p><span data-zh="公开版使用自有示例。浏览器操作分开录制，按输入时刻对齐，等待时间已压缩。提示词为方便阅读重新排版。">We recorded the browser interactions separately, aligned the inputs and condensed the run time. Prompts are typeset for readability. The public film uses our own sites.</span> <a data-zh="查看提示词、测试范围与来源 ↗" href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/workflows">See the prompts, test scope and credits ↗</a></p>
+        </details>
+        <p class="film-links"><a data-zh="试改唱片店 ↗" href="play/#vinyl">Try the record shop ↗</a><a data-zh="复制两条指令 ↓" href="#start">Copy both prompts ↓</a><a data-zh="旋转台灯 ↗" id="film-brief" href="orbit/">Rotate the lamp ↗</a></p>
       </div>
     </section>
     <section class="wrap process">
       <div>
-        <p class="kicker">Inside the skill</p>
-        <h2>Keep the original.<br>Test a new idea.</h2>
-        <p><a href="demo/?studio=1">Open the editor in your browser ↗</a> and select Night Shift. Change the title, choose Preview page and open Tracklist. Watch the vinyl slide out and back.</p>
-        <p>Export edits saves a JSON file you can apply to a local copy. Refresh to start over. The <a href="demo/">original demo</a> stays unchanged.</p>
-        <a href="replay.html">Compare the recorded motion ↗</a>
+        <p class="kicker">01 &nbsp; / &nbsp; Start with a URL</p>
+        <h2>Keep the original.<br>Try another version.</h2>
+        <p><a href="demo/?studio=1">Open Studio ↗</a> and select Night Shift. Enter a new title, choose Preview page and open Tracklist. Can you still slide the record out and put it back?</p>
+        <p>Choose Export edits to save a JSON file for your agent. The <a href="demo/">original demo</a> stays intact. Use the same file on a fresh capture or change it to try another direction.</p>
+        <a href="replay.html">Compare recorded motion ↗</a>
       </div>
       <img src="media/studio.jpg" width="1440" height="900" loading="lazy" alt="Selecting the release title with the local Studio editor open">
+    </section>
+    <section class="wrap process" id="brief">
+      <div>
+        <p class="kicker">02 &nbsp; / &nbsp; Start from a brief</p>
+        <h2>Find an idea.<br>Build your own.</h2>
+        <p>Ask your coding agent to look for one useful interaction on Awwwards, then write an original page. Here the product rotates, the room darkens and the light moves with the shade.</p>
+        <div class="snippet"><pre id="idea">$true-web-clone Find interaction ideas on Awwwards. Build an original ORBIT lamp showroom with a day/night switch, a working light and drag-to-rotate controls. Test it offline on desktop and touch.</pre><button type="button" data-copy="idea">Copy</button></div>
+        <a href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/workflows#start-from-a-brief">Read the design notes ↗</a>
+      </div>
+      <figure>
+        <div class="showroom"><iframe title="ORBIT interactive showroom" data-src="orbit/" width="1440" height="900"></iframe></div>
+        <figcaption><span>Try Night, turn on the lamp and drag it.</span><a href="orbit/" target="_blank" rel="noopener">Open ORBIT ↗</a></figcaption>
+      </figure>
     </section>
     <section id="start">
       <div class="wrap">
@@ -128,19 +154,26 @@
             <p>Extract the ZIP into your agent’s skills folder. Open the extracted <code>true-web-clone</code> directory in a terminal and run these commands.</p>
             <div class="snippet"><pre id="install">npm ci
 npm run browser</pre><button type="button" data-copy="install">Copy</button></div>
+            <a href="https://github.com/SkyNotSilent/true-web-clone#clone-an-unfamiliar-page">Use the command line ↗</a>
+            <p>No project URL yet? <a href="#brief">Copy the ORBIT brief instead ↗</a></p>
           </div>
           <div>
-            <h3>02 &nbsp; Ask your agent</h3>
-            <p>Start a fresh session and try the original Sideform demo. Replace the address and the interaction for your own project.</p>
-            <div class="snippet"><pre id="prompt">Use $true-web-clone on https://skynotsilent.github.io/true-web-clone/demo/ and make a separate version titled Day Break. Open and close Tracklist in both versions with desktop and touch input. Show the record moving in experience.html.</pre><button type="button" data-copy="prompt">Copy</button></div>
+            <h3>02 &nbsp; Give Codex a URL</h3>
+            <p>Use the demo or enter your own address. This page only prepares the text for your agent.</p>
+            <label for="sample-url">Page URL</label>
+            <input id="sample-url" type="url" required spellcheck="false" autocomplete="off" value="https://skynotsilent.github.io/true-web-clone/demo/">
+            <div class="snippet"><pre id="prompt">$true-web-clone https://skynotsilent.github.io/true-web-clone/demo/
+Clone this page locally. Open and close Tracklist offline on desktop and touch. Keep the original and show the motion.</pre><button type="button" data-copy="prompt">Copy</button></div>
+            <h3>03 &nbsp; Follow up in the same chat</h3>
+            <div class="snippet"><pre id="followup">Make a separate Day Break release by Sora Lane with a red sleeve, yellow background and an Explore tracks button, keeping the record animation. Replay both actions and save edits.json.</pre><button type="button" data-copy="followup">Copy</button></div>
           </div>
         </div>
-        <a href="https://github.com/SkyNotSilent/true-web-clone#clone-an-unfamiliar-page">Use the command line without an agent ↗</a>
       </div>
     </section>
     <section class="wrap limits">
       <h2>What counts<br>as a match?</h2>
       <div><p>A matching screenshot can hide a broken menu. Try the same input on the source, the offline page and the redesign. Check the transition, the result and the way back. Video clocks, gesture direction and missing requests give you evidence for the tested path. Other routes and backend behavior remain outside that check.</p>
+        <p>We tried <a href="https://www.awwwards.com/sites/anime-js">Anime.js by Julian Garnier</a>, an Awwwards Site of the Day. The engine still came apart after the edit. Two motion differences on the original capture remain under review. <a href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/workflows#an-awwwards-example">Read the test notes ↗</a></p>
         <p>Use pages you own or have permission to reproduce. Keep third-party captures private.</p>
         <a href="trials.html">Explore ten Awwwards motion tests ↗</a>
         <a href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/motion-trial">Read the trial data ↗</a>

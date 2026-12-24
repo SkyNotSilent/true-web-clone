@@ -250,11 +250,14 @@ function checkChanges({ rules, index, final, view }) {
       const r = el.getBoundingClientRect();
       const x = (Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2;
       const y = (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2;
-      if (getComputedStyle(el).pointerEvents === 'none') {
+      if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) {
+        fail('is not exposed after step ' + index);
+      } else if (getComputedStyle(el).pointerEvents === 'none' || !el.contains(document.elementFromPoint(x, y))) {
+        // A transparent scroll layer can intercept input above a legible
+        // caption. The paint-order check rejects controls and opaque covers.
         const ordinal = [...document.querySelectorAll(rule.selector)].indexOf(el);
         captions.push({ selector: rule.selector, ordinal });
-      } else if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth ||
-          !el.contains(document.elementFromPoint(x, y))) fail('is not exposed after step ' + index);
+      }
     }
     const target = rule.preserveChildren ? label(el) : el;
     if (!target) { fail('expected one direct text node'); continue; }

@@ -1,4 +1,4 @@
 interface:
   display_name: "True Web Clone"
-  short_description: "Clone, edit and test a local web page"
-  default_prompt: "Use $true-web-clone to capture this page locally, preserve an original, make the requested edits in a separate version and test the interactions on desktop and mobile."
+  short_description: "Clone or create a page, then edit and replay it"
+  default_prompt: "Use $true-web-clone to make an interactive local prototype. For a target URL, keep an original and apply my edits in a separate version. For a new brief, use Awwwards for inspiration and build an original site. Replay the key interaction on desktop and simulated touch."

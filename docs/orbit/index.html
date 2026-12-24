@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f2efe7">
+  <title>ORBIT · Interactive lamp showroom | True Web Clone</title>
+  <meta name="description" content="Rotate a lamp, change the time of day and turn on its light. An original interactive showroom built from an Awwwards-inspired brief with True Web Clone.">
+  <link rel="canonical" href="https://skynotsilent.github.io/true-web-clone/orbit/">
+  <link rel="icon" href="../icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="lamp.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body data-time="day" data-lamp="off">
+  <header>
+    <a class="brand" href="./" aria-label="Orbit">ORBIT<i>.</i></a>
+    <span class="micro">Objects for the atmosphere &nbsp; / &nbsp; 01</span>
+    <nav>
+      <a href="?lang=zh" id="lang" lang="zh-CN">中文</a>
+      <a class="link" href="#details"><span data-zh="关于作品">The design</span> ↘</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="intro">
+        <p class="micro"><b aria-hidden="true">✳</b> <span data-zh="灯光实验">Light study</span> &nbsp; / &nbsp; 01</p>
+        <h1 id="hero-title"><span data-zh="光，自有">Light in</span><br><em data-zh="轨道。">orbit.</em></h1>
+        <p class="intro-copy" data-zh="拖动台灯，看看房间里的光如何随它转动。">Turn the lamp and watch the light move across the room.</p>
+      </div>
+      <div id="stage" tabindex="0" role="slider" aria-label="Lamp rotation" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-describedby="gesture">
+        <div id="fallback" aria-hidden="true">
+          <div class="glow"></div><div class="base"></div><div class="post"></div><div class="hood"></div>
+        </div>
+        <canvas id="lamp" aria-hidden="true"></canvas>
+        <div class="caption">
+          <span class="micro">Orbit &nbsp; / &nbsp; 01</span>
+          <span id="gesture">← &nbsp; <span data-zh="拖动或用方向键旋转">Drag or use arrow keys</span> &nbsp; →</span>
+        </div>
+      </div>
+      <aside class="controls" aria-label="Lighting">
+        <p class="micro"><span data-zh="体验光线">Light controls</span><span>01 / 01</span></p>
+        <div class="mode">
+          <span class="micro" data-zh="场景">Room</span>
+          <div class="segmented" role="group" aria-label="Time of day">
+            <button id="day-btn" type="button" aria-pressed="true" data-zh="白天">Day</button>
+            <button id="night-btn" type="button" aria-pressed="false" data-zh="夜晚">Night</button>
+          </div>
+        </div>
+        <div class="power">
+          <div><span class="micro" data-zh="台灯">Lamp</span><strong id="power-status">Off</strong></div>
+          <button id="power-btn" type="button" role="switch" aria-checked="false" aria-label="Lamp power"><span></span></button>
+        </div>
+        <p class="note" data-zh="切到夜晚，再点亮台灯。留意灯罩下方的光斑。">Try it at night. Switch on the lamp and follow the pool of light.</p>
+        <button id="reset-btn" type="button"><span data-zh="重置视角">Reset angle</span> &nbsp; ↺</button>
+      </aside>
+    </section>
+    <section id="details" aria-labelledby="details-title">
+      <p class="micro">Orbit &nbsp; / &nbsp; 01</p>
+      <h2 id="details-title"><span data-zh="一道弧线，">A curved stem.</span><br><em data-zh="托起一束光。">A warm glow.</em></h2>
+      <div class="details-body">
+        <p data-zh="一支弯曲的金属灯杆托起橙色灯罩。转过灯头，暖光就从底座滑向展台的另一边。">A bent metal stem carries the orange shade. As you turn it, a warm pool of light travels around the base.</p>
+        <a class="link" href="../#brief" target="_top"><span data-zh="看这个展厅的提示词">See the brief behind ORBIT</span> ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer><span>ORBIT © 2026</span><a href="../" target="_top" data-zh="True Web Clone 原创交互示例">An original True Web Clone study</a></footer>
+</body>
+</html>

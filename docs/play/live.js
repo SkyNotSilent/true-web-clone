@@ -174,6 +174,11 @@
         controls();
       }
       paint();
+      if (!editor && $('#live-hint')) {
+        $('#live-hint').textContent = id === 'vinyl'
+          ? 'Open the tracklist. Switch versions and close it again.'
+          : info.hint;
+      }
       stage.removeAttribute('aria-busy');
     } catch {
       if (token!==sequence) return;
@@ -246,5 +251,5 @@
     edited=true;
   }
   new ResizeObserver(size).observe(stage);
-  load(editor?requested():'alloy');
+  load(editor ? requested() : 'vinyl');
 })();

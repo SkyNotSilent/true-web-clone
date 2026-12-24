@@ -9,7 +9,8 @@ import { chromium } from '../skills/true-web-clone/node_modules/playwright/index
 const docs = fileURLToPath(new URL('../docs/', import.meta.url));
 const types = {
   '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp',
-  '.jpg': 'image/jpeg', '.json': 'application/json', '.svg': 'image/svg+xml', '.vtt': 'text/vtt'
+  '.jpg': 'image/jpeg', '.json': 'application/json', '.svg': 'image/svg+xml', '.vtt': 'text/vtt',
+  '.mp4': 'video/mp4'
 };
 
 // Use the same URL prefix as the public site. No remote services are needed.
@@ -23,6 +24,16 @@ async function openSite(t) {
         return res.writeHead(404).end();
       }
       const data = await readFile(file);
+      const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range);
+      if (range && type === 'video/mp4') {
+        const start = Number(range[1]);
+        const end = Math.min(Number(range[2] || data.length - 1), data.length - 1);
+        if (start > end) return res.writeHead(416).end();
+        return res.writeHead(206, {
+          'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1,
+          'Content-Range': `bytes ${start}-${end}/${data.length}`
+        }).end(data.subarray(start, end + 1));
+      }
       res.writeHead(200, { 'Content-Type': type }).end(data);
     } catch {
       res.writeHead(404).end();
@@ -177,4 +188,85 @@ test('wide custom headings stay within the sculpture preview on small screens', 
     assert.equal(fit, true, mode);
   }
   assert.deepEqual(errors, []);
+});
+
+test('the two prompts adapt to the address without visiting it, including from the Chinese film', async t => {
+  const open = await openSite(t);
+  const { page, select, errors } = await open(390, '?lang=zh#film');
+  await page.locator('#stage:not([aria-busy]) iframe[data-scene=vinyl]').waitFor();
+  const address = page.locator('#sample-url');
+  assert.match(await page.locator('#prompt').innerText(), /Tracklist offline/);
+  assert.match(await page.locator('#followup').innerText(), /Day Break/);
+  assert.match(await page.locator('#idea').innerText(), /Awwwards.*ORBIT/);
+  assert.match(await page.locator('#film video source').first().getAttribute('src'), /stream-zh\.mp4/);
+  assert.match(await page.locator('#film h2').innerText(), /一句话改版/);
+  await select(page.locator('[data-lang=en]'));
+  assert.equal(new URL(page.url()).searchParams.get('lang'), null);
+  assert.match(await page.locator('#film video source').first().getAttribute('src'), /stream\.mp4/);
+  assert.equal(await page.locator('#film-brief').getAttribute('href'), 'orbit/');
+  await address.fill('https://example.org/another-site');
+  assert.match(await page.locator('#prompt').innerText(), /another-site\nClone/);
+  assert.doesNotMatch(await page.locator('#followup').innerText(), /Day Break|track|sleeve/);
+  for (const value of ['', 'mailto:a@example.org', 'https://reader@example.org/']) {
+    await address.fill(value);
+    assert.equal(await page.locator('[data-copy=prompt]').isDisabled(), true);
+    assert.equal(await page.locator('[data-copy=followup]').isDisabled(), true);
+    assert.doesNotMatch(await page.locator('#prompt').innerText(), /example\.org/);
+  }
+  await address.fill('https://skynotsilent.github.io/true-web-clone/demo/');
+  assert.match(await page.locator('#followup').innerText(), /Day Break/);
+  assert.equal(await page.locator('[data-copy=prompt]').isEnabled(), true);
+  assert.deepEqual(errors, []);
+});
+
+test('the original showroom rotates by mouse or touch, lights up and returns to day', async t => {
+  const open = await openSite(t);
+  for (const width of [1440,390]) {
+    const touch = width === 390;
+    const { page, select, errors } = await open(width, 'orbit/' + (touch ? '?lang=zh' : ''));
+    const stage = page.locator('#stage');
+    const power = page.locator('#power-btn');
+    assert.equal(await page.locator('html').getAttribute('lang'), touch ? 'zh-CN' : 'en');
+    const box = await stage.boundingBox();
+    const buttons = await power.boundingBox();
+    assert.ok(buttons.y + buttons.height <= page.viewportSize().height);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await select(page.locator('#night-btn'));
+    assert.equal(await page.locator('body').getAttribute('data-time'), 'night');
+    const off = await stage.screenshot();
+    await select(power);
+    assert.equal(await power.getAttribute('aria-checked'), 'true');
+    const lit = await stage.screenshot();
+    assert.ok(!lit.equals(off));
+    const x = box.x + box.width * .24;
+    const y = box.y + box.height * .5;
+    if (touch) {
+      const cdp = await page.context().newCDPSession(page);
+      const dispatch = (type, px) => cdp.send('Input.dispatchTouchEvent', {
+        type, touchPoints: px === undefined ? [] : [{ x: px, y }]
+      });
+      await dispatch('touchStart', x);
+      for (let i = 1; i <= 8; i++) await dispatch('touchMove', x + i * box.width * .055);
+      await dispatch('touchEnd');
+    } else {
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+      await page.mouse.move(x + box.width * .44,y,{ steps: 8 });
+      await page.mouse.up();
+    }
+    assert.ok(Number(await stage.getAttribute('aria-valuenow')) > 40);
+    assert.ok(!lit.equals(await stage.screenshot()));
+    await select(page.locator('#reset-btn'));
+    assert.equal(await stage.getAttribute('aria-valuenow'), '0');
+    await stage.press('ArrowLeft');
+    assert.equal(await stage.getAttribute('aria-valuenow'), '348');
+    await stage.press('Home');
+    assert.equal(await stage.getAttribute('aria-valuenow'), '0');
+    await select(power);
+    await select(page.locator('#day-btn'));
+    assert.equal(await power.getAttribute('aria-checked'), 'false');
+    assert.equal(await page.locator('body').getAttribute('data-time'), 'day');
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
 });

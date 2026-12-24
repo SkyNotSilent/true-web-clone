@@ -8,6 +8,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { chromium } from '../skills/true-web-clone/node_modules/playwright/index.mjs';
 import { serve } from '../skills/true-web-clone/scripts/serve.mjs';
+import { inspectView } from '../skills/true-web-clone/scripts/discover.mjs';
 
 const exec = promisify(execFile);
 const edit = fileURLToPath(new URL('../skills/true-web-clone/scripts/edit.mjs', import.meta.url));
@@ -264,4 +265,108 @@ test('Studio edits a direct label and keeps live nested controls and styles', as
   const rules = JSON.parse(await readFile(await (await download).path(), 'utf8'));
   assert.deepEqual(rules, [{ selector: '#open', preserveChildren: true, matchText: 'Open', text: 'Explore' }]);
   await apply(rules);
+});
+
+test('an explicit early heading edit can reflow plain breaks before mobile line animation', async t => {
+  const { base, out, apply } = await setup(t);
+  const markup = `<!doctype html><meta name="viewport" content="width=device-width">
+    <body><h1 aria-label="After the show">After <br>the <br>show</h1><p>Meet<br>again</p>
+    <button id="open" onclick="document.querySelector('#panel').hidden=false">Open</button>
+    <section hidden id="panel">Panel</section>
+    <script type="module">
+      const heading = document.querySelector('h1');
+      if (innerWidth < 600) {
+        const line = document.createElement('span');
+        line.textContent = heading.innerText.replace(/\\s+/g, ' ').trim();
+        heading.replaceChildren(line);
+        heading.dataset.split = 'true';
+      }
+    </script>`;
+  await writeFile(join(base, 'index.html'), markup);
+  const rules = [
+    { selector: 'h1', matchText: 'After the show', text: 'Night\nmarket', timing: 'before', after: [0,1] },
+    { selector: 'p', matchText: 'Meet again', text: '见面 <b>Later</b>', timing: 'before' }
+  ];
+  await apply(rules);
+  const report = JSON.parse(await readFile(join(out, 'EDIT-REPORT.json')));
+  assert.deepEqual(report.issues, []);
+  assert.equal(report.status, 'PASS');
+  assert.equal(await readFile(join(base, 'index.html'), 'utf8'), markup);
+  const preview = await serve(out);
+  t.after(() => preview.server.close());
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  for (const width of [1440,390]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 } });
+    await page.goto(preview.url);
+    assert.equal(await page.locator('h1').innerText(), width === 390 ? 'Night market' : 'Night\nmarket');
+    assert.equal(await page.getByRole('heading', { name: 'Night market' }).count(), 1);
+    assert.equal(await page.locator('h1 br').count(), width === 390 ? 0 : 1);
+    assert.equal(await page.locator('p').innerText(), '见面 <b>Later</b>');
+    assert.equal(await page.locator('p b').count(), 0);
+    await page.close();
+  }
+});
+
+test('target hints identify plain heading breaks without flattening decorated or hydrated text', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent(`<!doctype html>
+    <h1 aria-label="After the show">After<br>the show</h1>
+    <p>Early<br class="wide">bird</p>
+    <h4 id="day">Day<br>two</h4><p id="doors">Doors<br>open</p>`);
+  const { targets } = await page.evaluate(inspectView, true);
+  assert.deepEqual(targets.filter(x => x.edit?.timing).map(x => [x.selector, x.edit.matchText]), [
+    ['h1', 'After the show'],
+    ['#day', 'Day two'],
+    ['#doors', 'Doors open']
+  ]);
+  await page.evaluate(() => { window.__next_f = []; });
+  assert.ok(!(await page.evaluate(inspectView, true)).targets.some(x => x.edit?.timing));
+});
+
+test('an early break edit never flattens links, decorated breaks, controls or a different heading', async t => {
+  const { base, out, apply } = await setup(t);
+  const markup = `<!doctype html><body>
+    <h2>Same<br><a href="/">words</a></h2><p>Same<br class="mobile">words</p>
+    <button id="target">Same<br>words</button><h3>Other<br>words</h3>
+    <h4>Same<br>words</h4><h5>Same<br>words</h5>
+    <button id="open" onclick="document.querySelector('#panel').hidden=false">Open</button>
+    <section hidden id="panel">Panel</section>`;
+  await writeFile(join(base, 'index.html'), markup);
+  const rules = ['h2','p','#target','h3','h4','h5'].map(selector =>
+    ({ selector, text:'New heading', matchText:'Same words', timing:'before' }));
+  delete rules[4].timing;
+  delete rules[5].matchText;
+  await assert.rejects(apply(rules), e => e.code === 2);
+  const preview = await serve(out);
+  t.after(() => preview.server.close());
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(preview.url);
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('br').count(), 6);
+  assert.equal(await page.locator('h2 a').textContent(), 'words');
+  assert.doesNotMatch(await page.locator('body').innerText(), /New heading/);
+});
+
+test('a transparent scroll layer can leave passive text visible but still intercept a button', async t => {
+  const { root, base, out, apply } = await setup(t);
+  const markup = `<!doctype html><meta charset="utf-8">
+    <button id="open" onclick="document.querySelector('#panel').hidden=false">Open</button>
+    <section id="panel" hidden><h2>Old title</h2><button id="more">Read</button>
+    <div id="glass" style="position:fixed;inset:0;z-index:2"></div></section>`;
+  await writeFile(join(base, 'index.html'), markup);
+  const title = { selector: 'h2', text: 'New title', after: 1 };
+  await apply([title]);
+  assert.equal(JSON.parse(await readFile(join(out, 'EDIT-REPORT.json'))).status, 'PASS');
+  await assert.rejects(apply([{ selector:'#more', text:'Open story', after:1 }], join(root, 'blocked-button')),
+    e => e.code === 2);
+  await writeFile(join(base, 'index.html'), markup.replace('z-index:2','z-index:2;background:#fff'));
+  const blocked = join(root, 'blocked-text');
+  await assert.rejects(apply([title], blocked), e => e.code === 2);
+  const report = JSON.parse(await readFile(join(blocked, 'EDIT-REPORT.json')));
+  assert.ok(report.issues.some(s => s.includes('h2 is not exposed')));
 });

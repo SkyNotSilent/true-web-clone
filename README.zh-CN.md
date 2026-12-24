@@ -1,17 +1,26 @@
 # True Web Clone
 
-**把一个网页变成可以继续改的本地原型。** 保留原件，试几套文案和视觉方案，再看菜单、轮播或曲目列表还能不能用。
+**给 Codex 一个网址，得到能在本地点开的网页。再说一句想怎么改，保留原件，换个版本继续试。**
 
-[在线试改四个网站](https://skynotsilent.github.io/true-web-clone/play/) · [看 24 秒演示](https://skynotsilent.github.io/true-web-clone/#film) · [下载 Skill](https://skynotsilent.github.io/true-web-clone/download/true-web-clone.zip) · [交互实测](https://skynotsilent.github.io/true-web-clone/trials.html) · [English](README.md)
+[看 30 秒中文演示](https://skynotsilent.github.io/true-web-clone/?lang=zh#film) · [在线试改](https://skynotsilent.github.io/true-web-clone/play/#vinyl) · [下载 Skill](https://skynotsilent.github.io/true-web-clone/download/true-web-clone.zip) · [交互实测](https://skynotsilent.github.io/true-web-clone/trials.html) · [English](README.md)
 
-<a href="https://skynotsilent.github.io/true-web-clone/#film">
+<a href="https://skynotsilent.github.io/true-web-clone/?lang=zh#film">
   <picture>
-    <source media="(prefers-reduced-motion: no-preference)" srcset="docs/media/preview.webp">
-    <img src="docs/media/poster.jpg" width="960" alt="观看 True Web Clone 的 3D 雕塑、粒子字、图片轮播和唱片改版演示">
+    <source media="(prefers-reduced-motion: no-preference)" srcset="docs/media/preview-zh.webp">
+    <img src="docs/media/poster-zh.jpg" width="960" alt="给出网址，把 Night Shift 改成 Day Break，点新按钮验证唱片动效">
   </picture>
 </a>
 
-这是一个开源的 Codex Skill，也可以直接在命令行使用。它用 Playwright 记录页面实际加载的 HTML、CSS、脚本、字体和媒体，在本地回放桌面和移动端操作。遇到新网址时，按页面中发现的资源和控件工作。安装包里没有针对获奖网站的专用脚本。
+True Web Clone 是开源的 **Codex Skill** 和 **Node.js 命令行工具**。它用 Playwright 保存网页实际加载的 HTML、样式、脚本与资源，在桌面和模拟触屏里重复同一组操作。新网站的操作步骤来自实际页面。安装包不含案例站点的专用脚本。
+
+## 两种用法
+
+| 起点 | 告诉 Agent 什么 | 亲手验证 |
+| --- | --- | --- |
+| 已有网址 | 保留原件，再把唱片店换成新专辑、新配色和新按钮。 | [打开曲目，切换版本，再收起唱片](https://skynotsilent.github.io/true-web-clone/play/#vinyl) |
+| 只有想法 | 去 Awwwards 找交互参考，从零做一个原创灯具展厅。 | [切到夜晚、开灯、拖动灯罩，再重置](https://skynotsilent.github.io/true-web-clone/orbit/?lang=zh) |
+
+**真实获奖站实测**　[Anime.js](https://www.awwwards.com/sites/anime-js) 的本地副本改成了虚构的「上海动效节」。点「看工作坊」时，引擎仍然拆开，下一屏出现「拆解动画引擎」。原站、副本、改版在电脑和模拟触屏上共跑完 12 次往返。原件仍有两项动画差异待复核。[查看实测范围与限制](examples/workflows/#an-awwwards-example)。第三方录屏留在本地，公开影片用自有网站展示同一流程。
 
 ## 改完再试一次
 
@@ -41,9 +50,28 @@ npm ci
 npm run browser
 ```
 
-开启新会话，复制这段需求即可试用。
+**有网址时，先发第一条。**
 
-> 用 $true-web-clone 把 https://skynotsilent.github.io/true-web-clone/demo/ 复刻到本地，保留原件。再做一个新版本，专辑名改成 Day Break，艺人改成 Sora Lane，封套换成红色，背景换成黄色。请在桌面和模拟触屏上分别打开、收起两版曲目列表，给我看唱片滑出和收回的过程，保留可复用的修改文件。
+```text
+$true-web-clone https://skynotsilent.github.io/true-web-clone/demo/
+把这个页面复刻到本地。保留原件，断网后在桌面和触屏分别展开、收起曲目，给我看唱片滑出和收回的过程。
+```
+
+**接着在同一会话里改版。**
+
+```text
+另做一版 Sora Lane 的 Day Break，红色封套配黄色背景，按钮改成 Explore tracks，保留唱片动效，再试一次打开和收起，保存 edits.json。
+```
+
+[复制适合自己网址的提示词](https://skynotsilent.github.io/true-web-clone/#start) · [查看可重用的修改文件](examples/field-notes/edits.json)
+
+**没有网址时，从这条开始。**
+
+```text
+$true-web-clone 去 Awwwards 找适合灯具展厅的交互灵感，从零做一个原创 ORBIT 网站。能拖动旋转灯具、切换白天和夜晚、点亮台灯，光斑随角度移动。在电脑和手机上试一遍，告诉我参考了哪些设计。
+```
+
+编程 Agent 根据参考写新页面，Skill 指导它记录来源、保留可编辑代码、检查交互和另做改版。[展厅源码](docs/orbit/) · [操作步骤](docs/orbit/journey.json) · [参考资料和复验命令](examples/workflows/#start-from-a-brief)
 
 ## 本地跑通原创案例
 

@@ -1,0 +1,16 @@
+{
+  "url": "https://skynotsilent.github.io/true-web-clone/orbit/",
+  "experience": true,
+  "browser": "chrome",
+  "ready": "#stage",
+  "settleMs": 850,
+  "steps": [
+    { "name": "Night", "click": "#night-btn", "exposed": "#night-btn[aria-pressed=true]", "motion": true, "waitMs": 800 },
+    { "name": "Switch on", "click": "#power-btn", "exposed": "#power-btn[aria-checked=true]", "motion": true, "waitMs": 780 },
+    { "name": "Rotate the lamp", "view": "desktop", "drag": [0.64,0.48,0.42,0.48], "startOn": "#stage", "expect": "#stage:not([aria-valuenow='0'])", "motion": true, "waitMs": 520 },
+    { "name": "Turn by touch", "view": "mobile", "swipe": [0.74,0.48,0.24,0.48], "startOn": "#stage", "expect": "#stage:not([aria-valuenow='0'])", "motion": true, "waitMs": 520 },
+    { "name": "Reset", "click": "#reset-btn", "expect": "#stage[aria-valuenow='0']", "waitMs": 500 },
+    { "name": "Switch off", "click": "#power-btn", "exposed": "#power-btn[aria-checked=false]", "motion": true, "waitMs": 790 },
+    { "name": "Day", "click": "#day-btn", "exposed": "#day-btn[aria-pressed=true]", "motion": true, "waitMs": 800 }
+  ]
+}

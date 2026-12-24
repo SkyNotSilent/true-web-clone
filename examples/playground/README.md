@@ -1,6 +1,6 @@
 # Four websites to clone, change and try again
 
-[Open the playground](https://skynotsilent.github.io/true-web-clone/play/) · [Watch 24 seconds](https://skynotsilent.github.io/true-web-clone/#film) · [Read the motion tests](../motion-trial/)
+[Open the playground](https://skynotsilent.github.io/true-web-clone/play/) · [Watch 30 seconds](https://skynotsilent.github.io/true-web-clone/#film) · [Read the motion tests](../motion-trial/)
 
 Drag the sculpture, then choose **Original** while the second shape is on screen. The finish and title change without resetting the shape. Type your own title, adjust the colors and save `edits.json`. Try a local image in Photos. Save the replacement image next to the JSON so it travels with the edit.
 
@@ -49,4 +49,4 @@ Serve your checkout in a separate terminal with `python3 -m http.server 8000 --b
 - **A moving reference can be out of phase.** In our local runs the original photo and record captures passed. The moving sculpture and type captures reported pixel differences. Both remained in `REVIEW`. The four sets of edited actions passed their own checks. A successful edit cannot clear issues on the original. Exit code 2 preserves the evidence for inspection. Check the images and actual gestures before using a capture.
 - **A phone may choose different assets.** Include the relevant [pixel ratios](../../skills/true-web-clone/references/runner.md#check-responsive-images-on-a-phone) before capture when testing responsive images.
 
-The product film uses browser recordings of these examples, their local copies, edits, Studio and the playground. It uses controlled frame stepping, close-ups, time edits and input markers. The 60 fps export describes the film. Use the browser reports for measured timings. The outdoor images were generated for this project. The [awarded-site comparison](../motion-trial/) is a separate experiment. Third-party website captures are excluded from the repository.
+The [30-second film](../workflows/) follows Sideform from the URL through a local capture and a redesign. The final scene shows a new ORBIT showroom. The [earlier four-site montage](https://github.com/SkyNotSilent/true-web-clone/blob/437ba9d3e59c88d28f0bdaee764797e6d29efafd/docs/media/true-web-clone.mp4) also shows Studio and the playground. It uses controlled frame stepping, close-ups, time edits and input markers. The 60 fps export describes the film. Use the browser reports for measured timings. The outdoor images were generated for this project. The [awarded-site comparison](../motion-trial/) is a separate experiment. Third-party website captures are excluded from the repository.

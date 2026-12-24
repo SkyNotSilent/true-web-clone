@@ -1,0 +1,4 @@
+[
+  { "selector": "#hero-title em", "text": "motion.", "matchText": "orbit.", "after": [0, 6] },
+  { "selector": "#reset-btn span", "text": "Recenter", "matchText": "Reset angle", "after": [0, 4] }
+]

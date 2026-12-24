@@ -1,17 +1,26 @@
 # True Web Clone
 
-**Turn a public web page into an editable local prototype.** Keep an original, try a redesign and check that the interactions still work.
+**Give Codex a URL. Get a working local copy. Describe a change in one sentence, then try the same clicks offline.**
 
-[Try four live sites](https://skynotsilent.github.io/true-web-clone/play/) · [Watch 24s](https://skynotsilent.github.io/true-web-clone/#film) · [Download the skill](https://skynotsilent.github.io/true-web-clone/download/true-web-clone.zip) · [Motion tests](https://skynotsilent.github.io/true-web-clone/trials.html) · [简体中文](README.zh-CN.md)
+[Watch 30s](https://skynotsilent.github.io/true-web-clone/#film) · [Try it live](https://skynotsilent.github.io/true-web-clone/play/#vinyl) · [Download the skill](https://skynotsilent.github.io/true-web-clone/download/true-web-clone.zip) · [Motion tests](https://skynotsilent.github.io/true-web-clone/trials.html) · [简体中文](README.zh-CN.md)
 
 <a href="https://skynotsilent.github.io/true-web-clone/#film">
   <picture>
     <source media="(prefers-reduced-motion: no-preference)" srcset="docs/media/preview.webp">
-    <img src="docs/media/poster.jpg" width="960" alt="Watch True Web Clone in action with a WebGL sculpture, kinetic type, a photo carousel and a record sleeve">
+    <img src="docs/media/poster.jpg" width="960" alt="From a URL to an editable site. Night Shift becomes Day Break with the same working tracklist.">
   </picture>
 </a>
 
-True Web Clone is an open-source **Codex skill** and a **Node.js command line tool**. It uses Playwright to save the HTML, styles, scripts and assets a page requests. It records interactions at two viewport sizes and replays them against the local copy. The same workflow runs on unfamiliar URLs. The case studies stay outside the skill.
+True Web Clone is an open-source **Codex skill** and **Node.js CLI**. Playwright saves the HTML, styles, scripts and assets a page requests. It then replays a chosen interaction on desktop and simulated touch. The skill works from the controls it finds on each site. The examples stay outside the installable package.
+
+## Two ways to start
+
+| Starting point | Ask your agent to… | Try the result |
+| --- | --- | --- |
+| A URL | Keep an original and make a new release with a different sleeve, artist and button. | [Open the tracklist, switch versions, then close it](https://skynotsilent.github.io/true-web-clone/play/#vinyl) |
+| A brief | Find interaction ideas on Awwwards and build an original lamp showroom. | [Switch to night, turn the lamp on and rotate it](https://skynotsilent.github.io/true-web-clone/orbit/) |
+
+**On a real award winner** we changed the [Anime.js](https://www.awwwards.com/sites/anime-js) homepage into a fictional Shanghai Motion Festival. The new workshop button still took the engine apart. We completed 12 round trips across the source, copy and edit. Two motion differences on the original remain under review. [Read the test notes](examples/workflows/#an-awwwards-example). The public film uses our own sites. Third-party recordings stay private.
 
 - **Designers** can try new copy and brand colors on a working page before touching production.
 - **Developers** can check a migration against a frozen reference, down to a menu, a lazy image or a missing font.
@@ -39,9 +48,28 @@ npm ci
 npm run browser
 ```
 
-Start a new session and try this prompt with the included demo.
+**First message**
 
-> Use $true-web-clone on https://skynotsilent.github.io/true-web-clone/demo/ . Keep an original and make another release called Day Break by Sora Lane. Change the sleeve to red and the paper to yellow. Open and close the tracklist on both versions with desktop and touch input. Show me the record sliding out and back in experience.html.
+```text
+$true-web-clone https://skynotsilent.github.io/true-web-clone/demo/
+Clone this page locally. Keep an original. Offline, open and close Tracklist on desktop and touch. Show the record moving both ways.
+```
+
+**Follow up in the same session**
+
+```text
+Make a separate Day Break release by Sora Lane with a red sleeve on yellow and an Explore tracks button, keeping the sliding record. Test both actions again and save edits.json.
+```
+
+[Prepare prompts for your URL](https://skynotsilent.github.io/true-web-clone/#start) · [Inspect the four edits](examples/field-notes/edits.json)
+
+**No target URL? Start here.**
+
+```text
+$true-web-clone Find interaction ideas on Awwwards. Build an original ORBIT lamp showroom. Let me rotate the lamp, switch between day and night, and see the light move as I drag. Test desktop and touch and credit the references.
+```
+
+Your coding agent writes the new page. The skill guides reference selection, capture, a trial edit and a second replay. [Source](docs/orbit/) · [Interaction plan](docs/orbit/journey.json) · [Design notes and reproducible checks](examples/workflows/#start-from-a-brief)
 
 ## Reproduce the demo from a checkout
 

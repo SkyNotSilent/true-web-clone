@@ -89,6 +89,15 @@ function applyChanges(changes) {
     const parts = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE && n.data.trim());
     return parts.length === 1 ? parts[0] : null;
   }
+  // A responsive text splitter may read the desktop markup before replacing
+  // it with its own animated lines. Only reflow explicitly matched plain copy.
+  function reflowable(el, rule) {
+    return rule.timing === 'before' && rule.matchText && rule.text?.trim() &&
+      !rule.preserveChildren && !window.__next_f && el.matches('h1,h2,h3,h4,h5,h6,p') &&
+      !el.closest('a,button,form,[contenteditable],[role=button],[role=link]') &&
+      el.children.length > 0 && [...el.childNodes].every(n => n.nodeType === Node.TEXT_NODE ||
+        (n.nodeName === 'BR' && !n.attributes.length));
+  }
   // Use the fewest available lines, then balance that many lines. Surplus
   // text nodes stay in the DOM so existing animation targets still work.
   function fit(rows, pieces, widths) {
@@ -223,8 +232,11 @@ function applyChanges(changes) {
       if (rule.matchText) nodes = nodes.filter(n => {
         if (rule.wordSelector) return matched.get(n) === rule || wordLayers(n, rule);
         const value = target(n);
-        return value && (matched.get(value) === rule || [value.textContent, rule.preserveChildren ? '' : n.innerText || '']
-          .some(v => normalize(v) === normalize(rule.matchText)));
+        if (!value) return false;
+        if (matched.get(value) === rule) return true;
+        const candidates = [value.textContent, rule.preserveChildren ? '' : n.innerText || ''];
+        if (reflowable(n, rule)) candidates.push([...n.childNodes].map(c => c.textContent).join(' '));
+        return candidates.some(v => normalize(v) === normalize(rule.matchText));
       });
       if (nodes.length !== 1) continue;
       const el = nodes[0];
@@ -249,6 +261,18 @@ function applyChanges(changes) {
       }
       if (rule.matchText) matched.set(value, rule);
       if (!seen.has(value)) seen.set(value, value.textContent);
+      if (early && reflowable(el, rule)) {
+        const lines = rule.text.split(/\r?\n/);
+        const content = [];
+        for (const line of lines) {
+          if (content.length) content.push(document.createElement('br'));
+          content.push(document.createTextNode(line));
+        }
+        if (normalize(el.getAttribute('aria-label') || '') === normalize(rule.matchText)) {
+          el.setAttribute('aria-label', normalize(rule.text));
+        }
+        el.replaceChildren(...content);
+      }
       if (!rule.lineSelector && !rule.wordSelector && rule.text !== undefined && (rule.preserveChildren || !el.children.length) &&
           value.textContent === seen.get(value)) {
         const replacement = rule.preserveChildren
@@ -317,7 +341,10 @@ export async function serve(dir, { studio = '' } = {}) {
   if (plan.edited) {
     const file = await realpath(join(root, 'CHANGES.json'));
     if (!file.startsWith(root + sep)) throw new Error('Changes must be inside the preview folder');
-    const json = JSON.stringify(JSON.parse(await readFile(file, 'utf8'))).replaceAll('<', '\\u003c');
+    // The captured page may have no charset or use a legacy encoding.
+    // Keep the injected JSON ASCII-only without re-encoding its host document.
+    const json = JSON.stringify(JSON.parse(await readFile(file, 'utf8')))
+      .replace(/[<\u007f-\uffff]/g, ch => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
     extra = '(' + applyChanges.toString() + ')(' + json + ');\n' + extra;
   }
   // Files covered by subresource integrity must keep their original bytes.

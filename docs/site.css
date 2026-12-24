@@ -103,6 +103,17 @@ footer{padding:23px 0;border-top:1px solid var(--rule);font-size:14px;color:var(
 #film h2:lang(zh){letter-spacing:-.035em;line-height:1.15}
 #film .choose button{white-space:nowrap}
 #film video::cue{background-color:#10110fed;color:white}
+#award{max-width:none;margin-top:30px;border-block:1px solid #545550;padding:20px 0;scroll-margin-top:24px}
+#award summary{color:var(--paper);font-size:clamp(17px,1.65vw,23px)}
+#award summary span{font-size:15px;margin-right:18px;color:var(--lime)}
+#award p{max-width:90ch;line-height:1.6}
+.award-steps{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:24px 0}
+.award-steps>div{display:flex;flex-direction:column;min-width:0}
+.award-steps h3{font-size:18px;color:var(--paper);margin-bottom:9px;letter-spacing:-.01em}
+.award-steps .snippet{flex:1}
+.award-steps pre{line-height:1.65;color:var(--paper)}
+.award-steps button{white-space:nowrap}
+@media(max-width:780px){.award-steps{grid-template-columns:1fr}#award summary b{display:block;margin-top:6px}}
 #brief{border-top:1px solid var(--rule)}
 .showroom{width:100%;aspect-ratio:16/10;overflow:hidden;border-radius:9px;background:#eae8df}
 .showroom iframe{width:1440px;height:900px;border:0;transform-origin:top left}
@@ -119,6 +130,7 @@ footer{padding:23px 0;border-top:1px solid var(--rule);font-size:14px;color:var(
 @media(max-width:610px){
   #live-hint,.no-url{font-size:14px}
   #film h2{font-size:10vw}
+  #film h2:lang(zh){white-space:pre-line}
   #chapters:lang(zh) button{font-size:13px;padding-inline:6px}
   .film-tools{justify-content:space-between;width:100%;gap:8px}
 }

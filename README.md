@@ -20,7 +20,9 @@ True Web Clone is an open-source **Codex skill** and **Node.js CLI**. Playwright
 | A URL | Keep an original and make a new release with a different sleeve, artist and button. | [Open the tracklist, switch versions, then close it](https://skynotsilent.github.io/true-web-clone/play/#vinyl) |
 | A brief | Find interaction ideas on Awwwards and build an original lamp showroom. | [Switch to night, turn the lamp on and rotate it](https://skynotsilent.github.io/true-web-clone/orbit/) |
 
-**On a real award winner** we changed the [Anime.js](https://www.awwwards.com/sites/anime-js) homepage into a fictional Shanghai Motion Festival. The new workshop button still took the engine apart. We completed 12 round trips across the source, copy and edit. Two motion differences on the original remain under review. [Read the test notes](examples/workflows/#an-awwwards-example). The public film uses our own sites. Third-party recordings stay private.
+**Awwwards case study**　We turned the [Anime.js](https://www.awwwards.com/sites/anime-js) homepage into a fictional Shanghai Motion Festival. The new workshop button still took the engine apart. We completed 12 round trips across the source, copy and edit. Two motion differences on the original remain under review. The public film uses our own sites. Third-party recordings stay private.
+
+[Copy the two Anime.js prompts](https://skynotsilent.github.io/true-web-clone/#award) · [Read the test notes](examples/workflows/#an-awwwards-example)
 
 - **Designers** can try new copy and brand colors on a working page before touching production.
 - **Developers** can check a migration against a frozen reference, down to a menu, a lazy image or a missing font.

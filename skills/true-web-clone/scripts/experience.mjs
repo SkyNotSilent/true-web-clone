@@ -542,6 +542,13 @@ export async function traceInput(page, cdp, dir, name, step, run, entrance = fal
   return { trace, gap: error ? 'action failed ' + error.message.split('\n')[0].slice(0, 160) : gap };
 }
 
+function slowestSample(trace) {
+  // A slow pre-input baseline cannot explain a gap after the action.
+  const samples = trace.frames?.filter(f => Number.isFinite(f.ms) && f.ms >= 0 &&
+    Number.isFinite(f.latency) && f.latency >= 0);
+  return samples?.length ? Math.max(...samples.map(f => f.latency)) : undefined;
+}
+
 export function responseIssues(id, source, local) {
   if (!source) return [];
   if (!local) return [id + ' missing response samples'];
@@ -552,7 +559,10 @@ export function responseIssues(id, source, local) {
   const replacement = [source, local].every(t => t.end > .5 && t.idle < .01 && Number.isFinite(t.middle));
   const transient = t => replacement ? t.middle : t.peak - t.end;
   if (transient(source) >= .04 && transient(local) < transient(source) * .1) {
-    issues.push(id + ' transient motion missing or mistimed');
+    const before = slowestSample(source), after = slowestSample(local);
+    const timing = before === undefined || after === undefined ? '' :
+      ' (slowest sample took ' + before + ' ms in the reference and ' + after + ' ms in the replay)';
+    issues.push(id + ' transient motion missing or mistimed' + timing);
   }
   if (source.playing > local.playing) issues.push(id + ' fewer visible videos advancing');
   if (source.playingAtEnd > local.playingAtEnd) issues.push(id + ' fewer videos still advancing at the end');

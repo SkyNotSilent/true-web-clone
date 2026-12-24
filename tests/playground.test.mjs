@@ -190,6 +190,41 @@ test('wide custom headings stay within the sculpture preview on small screens', 
   assert.deepEqual(errors, []);
 });
 
+test('the film keeps the award case separate from the demo and copies the two real prompts in either language', async t => {
+  const open = await openSite(t);
+  for (const width of [390, 1440]) {
+    const { page, select, errors } = await open(width, '?lang=zh#award');
+    const card = page.locator('#award');
+    assert.equal(await card.count(), 1);
+    assert.equal(await card.evaluate(el => el.open), true);
+    await select(card.locator('summary'));
+    await select(card.locator('summary'));
+    assert.match(await card.innerText(), /REVIEW/);
+    assert.match(await card.innerText(), /2\.60%/);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText(text) { window.lastPrompt = text; } } });
+    });
+    for (const lang of ['zh', 'en', 'zh']) {
+      await select(page.locator('[data-lang=' + lang + ']'));
+      const first = card.locator('[data-copy=award-url]');
+      const edit = card.locator('[data-copy=award-edit]');
+      await select(first);
+      const prompt = await page.evaluate(() => window.lastPrompt);
+      assert.match(prompt, /^\$true-web-clone https:\/\/animejs\.com\/\n/);
+      assert.match(prompt, lang === 'zh' ? /断网.*Learn more.*首屏/ : /offline.*Learn more.*top/);
+      await select(edit);
+      const followup = await page.evaluate(() => window.lastPrompt);
+      assert.match(followup, /上海动效节.*看工作坊.*拆解动画引擎/);
+      assert.match(followup, lang === 'zh' ? /保留原来的动效/ : /animation/);
+      assert.doesNotMatch(followup, /Day Break/);
+      assert.equal(await edit.innerText(), lang === 'zh' ? '已复制' : 'Copied');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
+
 test('the two prompts adapt to the address without visiting it, including from the Chinese film', async t => {
   const open = await openSite(t);
   const { page, select, errors } = await open(390, '?lang=zh#film');

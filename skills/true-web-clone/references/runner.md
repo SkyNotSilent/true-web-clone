@@ -83,6 +83,12 @@ With no explicit steps the motion run tries a wheel and reverse wheel on desktop
 - For a large scene change, look at **Between**. Each intermediate frame is compared to the start and the finish. The score is the largest of the smaller differences. A straight cut can change the entire screen with a score of zero. The transient check uses this score when both traces have less than 1% idle change and more than 50% change at the end. Other transitions and older reports use peak minus end. Inspect the motion yourself. A flash or a loading screen could also produce a high score.
 - In this mode the preview preserves URL paths for captured hosts whose path sets do not overlap. This allows runtime texture lookups by pathname. Set `"preservePaths": false` to keep all external origins namespaced. Asset bytes in byte-counted framework data remain intact. A protected dependency or a dynamically constructed external URL may still fail offline.
 
+### Check a missed transition
+
+If both pages reach the same end state but the middle of the animation looks different, drag the replay slider through the transition. Above each frame, the first time tells you when sampling began. The second tells you how long that sample took. A sample can take longer than a short animation. A transient-motion warning includes the slowest post-input sample on each side when available.
+
+Keep the first report. If timing is uncertain, copy the output directory and run `node "$SKILL_DIR/scripts/clone.mjs" --verify "$COPY"` on that copy without other heavy rendering jobs. This replays the saved page against the frozen reference. If the reference itself missed the transition, collect a fresh run in a new directory. Report both outcomes. Sample latency alone cannot prove that an animation works.
+
 ### Text that lets gestures through
 
 A heading above a canvas may intentionally use `pointer-events:none`. A pointer check will hit the canvas. Keep `exposed` for a control and use `caption` to check a separate, non-interactive text layer.

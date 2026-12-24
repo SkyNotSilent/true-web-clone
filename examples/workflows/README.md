@@ -56,7 +56,11 @@ node outputs/orbit-variant/serve.mjs
 
 The [plan](../../docs/orbit/journey.json) switches to night, turns the lamp on, rotates it using mouse or touch, resets the angle, switches off and returns to day. Both the initial English build and a separate [edit](../../docs/orbit/edits.json) passed those checks on desktop and simulated touch. The edit changes the headline to “Light in motion.” and the reset label to “Recenter”. It leaves the source files intact.
 
+In a separate run against the published showroom, the first replay returned REVIEW. One desktop sample took 600 ms during a 520 ms lighting transition. The next sample began 602 ms after the preceding one. We kept that report and reran the same local copy against the frozen reference with other rendering jobs stopped. The recheck and edit both passed. The [timing guide](../../skills/true-web-clone/references/runner.md#check-a-missed-transition) explains how to examine an uncertain result.
+
 ## An Awwwards example
+
+[Copy the two prompts](https://skynotsilent.github.io/true-web-clone/#award) · [复制中文原文](https://skynotsilent.github.io/true-web-clone/?lang=zh#award)
 
 [Anime.js](https://animejs.com/) by Julian Garnier was [Site of the Day on May 6, 2025](https://www.awwwards.com/sites/anime-js). We used the homepage as a separate local case. The requested action was to click **Learn more**, watch an engine separate into its parts, then return to the top.
 

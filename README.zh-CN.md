@@ -20,7 +20,9 @@ True Web Clone 是开源的 **Codex Skill** 和 **Node.js 命令行工具**。�
 | 已有网址 | 保留原件，再把唱片店换成新专辑、新配色和新按钮。 | [打开曲目，切换版本，再收起唱片](https://skynotsilent.github.io/true-web-clone/play/#vinyl) |
 | 只有想法 | 去 Awwwards 找交互参考，从零做一个原创灯具展厅。 | [切到夜晚、开灯、拖动灯罩，再重置](https://skynotsilent.github.io/true-web-clone/orbit/?lang=zh) |
 
-**真实获奖站实测**　[Anime.js](https://www.awwwards.com/sites/anime-js) 的本地副本改成了虚构的「上海动效节」。点「看工作坊」时，引擎仍然拆开，下一屏出现「拆解动画引擎」。原站、副本、改版在电脑和模拟触屏上共跑完 12 次往返。原件仍有两项动画差异待复核。[查看实测范围与限制](examples/workflows/#an-awwwards-example)。第三方录屏留在本地，公开影片用自有网站展示同一流程。
+**真实获奖站实测**　[Anime.js](https://www.awwwards.com/sites/anime-js) 的本地副本改成了虚构的「上海动效节」。点「看工作坊」时，引擎仍然拆开，下一屏出现「拆解动画引擎」。原站、副本、改版在电脑和模拟触屏上共跑完 12 次往返。原件仍有两项动画差异待复核。第三方录屏留在本地，公开影片用自有网站展示同一流程。
+
+[复制 Anime.js 实测用的两条指令](https://skynotsilent.github.io/true-web-clone/?lang=zh#award) · [查看实测范围与限制](examples/workflows/#an-awwwards-example)
 
 ## 改完再试一次
 

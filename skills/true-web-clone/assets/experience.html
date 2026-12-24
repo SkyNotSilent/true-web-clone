@@ -70,7 +70,8 @@ function seek(ms) {
     if (!trace) continue;
     const f = trace.frames.findLast(f => f.ms <= ms) || trace.frames[0];
     if (el.querySelector('img').getAttribute('src') !== f.file) el.querySelector('img').src = f.file;
-    el.querySelector('time').textContent = f.ms + ' ms';
+    el.querySelector('time').textContent = f.ms + ' ms' +
+      (Number.isFinite(f.latency) ? ' · sample ' + f.latency + ' ms' : '');
     const ring = el.querySelector('.pointer');
     ring.hidden = !f.pointer || pointer.getAttribute('aria-pressed') !== 'true';
     if (!ring.hidden) {

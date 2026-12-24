@@ -20,9 +20,9 @@
   <meta name="twitter:title" content="True Web Clone · An editable local website clone">
   <meta name="twitter:description" content="Try a new design while keeping the original and checking the interactions.">
   <meta name="twitter:image" content="https://skynotsilent.github.io/true-web-clone/media/poster.jpg">
-  <link rel="stylesheet" href="site.css?v=30">
+  <link rel="stylesheet" href="site.css?v=31">
   <link rel="stylesheet" href="play/live.css">
-  <script defer src="site.js?v=30"></script>
+  <script defer src="site.js?v=31"></script>
   <script defer src="play/live.js?v=30"></script>
   <script type="application/ld+json">
   {
@@ -86,7 +86,7 @@
     <section id="film">
       <div class="wrap">
         <div class="section-title">
-          <div><p class="kicker" data-zh="功能演示　/　30 秒 · 60 帧">Product film &nbsp; / &nbsp; 30 seconds at 60 fps</p><h2 data-zh="一个网址，一句话改版。">One URL. A new release.</h2></div>
+          <div><p class="kicker" data-zh="功能演示　/　30 秒 · 60 帧">Product film &nbsp; / &nbsp; 30 seconds at 60 fps</p><h2 data-zh="一个网址，&#10;一句话改版。">One URL. One edit prompt.</h2></div>
           <div class="film-tools">
             <div class="choose" id="language" role="group" aria-label="On-screen language" hidden>
               <button type="button" data-lang="en" aria-pressed="true">English</button>
@@ -117,6 +117,23 @@
           <p><span data-zh="公开版使用自有示例。浏览器操作分开录制，按输入时刻对齐，等待时间已压缩。提示词为方便阅读重新排版。">We recorded the browser interactions separately, aligned the inputs and condensed the run time. Prompts are typeset for readability. The public film uses our own sites.</span> <a data-zh="查看提示词、测试范围与来源 ↗" href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/workflows">See the prompts, test scope and credits ↗</a></p>
         </details>
         <p class="film-links"><a data-zh="试改唱片店 ↗" href="play/#vinyl">Try the record shop ↗</a><a data-zh="复制两条指令 ↓" href="#start">Copy both prompts ↓</a><a data-zh="旋转台灯 ↗" id="film-brief" href="orbit/">Rotate the lamp ↗</a></p>
+        <details id="award">
+          <summary><span data-zh="Awwwards 获奖站实测">Awwwards field test</span> <b data-zh="Anime.js → 上海动效节">Anime.js → Shanghai Motion Festival</b></summary>
+          <p><span data-zh="在唱片店演示之外，我们也试了 Julian Garnier 获奖的 Anime.js 首页。下面是给 Agent 的两条指令。">We also tried Julian Garnier’s award-winning Anime.js homepage. These are the two prompts we gave the agent, translated from Chinese.</span> <a href="https://www.awwwards.com/sites/anime-js" data-zh="查看获奖页 ↗">View the award ↗</a></p>
+          <div class="award-steps">
+            <div>
+              <h3 data-zh="01　复刻与断网复验">01　Clone and test offline</h3>
+              <div class="snippet"><pre id="award-url" data-zh="$true-web-clone https://animejs.com/&#10;把这个首页复刻到本地，断网后点 Learn more 也要能看到原来的动效，再回到首屏。">$true-web-clone https://animejs.com/
+Clone this homepage locally. Go offline, click Learn more to see the original animation and return to the top.</pre><button type="button" data-copy="award-url" data-zh="复制">Copy</button></div>
+            </div>
+            <div>
+              <h3 data-zh="02　在同一段对话里改版">02　Edit in the same chat</h3>
+              <div class="snippet"><pre id="award-edit" data-zh="把它改成「上海动效节」首页，用荧光黄大标题，点「看工作坊」就展示「拆解动画引擎」，保留原来的动效。">Turn it into a 上海动效节 homepage with a fluorescent yellow headline. Clicking 看工作坊 should reveal 拆解动画引擎. Keep the original animation.</pre><button type="button" data-copy="award-edit" data-zh="复制">Copy</button></div>
+            </div>
+          </div>
+          <p data-zh="12 次往返均完成。原站、离线副本和改版各在电脑及模拟触屏上操作两次。改版后，点击「看工作坊」仍能看到引擎拆解，再滑回首屏。">All 12 round trips completed. We tried the live page, the offline copy and the edit twice each on desktop and simulated touch. Clicking the renamed button still separated the engine into its parts. We could scroll back to the top.</p>
+          <p><span data-zh="原件 REVIEW　桌面开场动效偏弱，手机返回帧有 2.60% 的像素差异。经过调试，改版检查 PASS。第三方录屏留在本地。">Original REVIEW · The desktop entrance was weaker and 2.60% of pixels differed on the mobile return frame. The edit passed after iteration. Third-party footage stays local.</span> <a data-zh="查看范围与限制 ↗" href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/workflows#an-awwwards-example">See scope and limits ↗</a></p>
+        </details>
       </div>
     </section>
     <section class="wrap process">

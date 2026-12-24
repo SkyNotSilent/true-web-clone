@@ -1051,6 +1051,7 @@ test('one capture keeps density-selected images, actions and edits on an offline
     await page.goto(new URL('file://' + join(variant,'experience.html')).href);
     await page.locator('#view').selectOption('mobile@2x',{timeout:3000});
     assert.match(await page.locator('main img').first().getAttribute('src'),/mobile@2x/);
+    assert.match(await page.locator('main time').last().textContent(), /ms · sample \d+ ms/);
   } finally { await browser.close(); }
 });
 
@@ -1073,4 +1074,21 @@ test('large scene changes need an intermediate frame even when a new palette sat
   assert.deepEqual(slide, { idle:0, peak:1, end:1, middle:.5 });
   assert.equal(cut.middle, 0);
   assert.deepEqual(responseIssues('slide', slide, cut), missing);
+});
+
+test('transient warnings distinguish sampling delays from the action duration without clearing the warning', async () => {
+  const { responseIssues } = await import('../skills/true-web-clone/scripts/experience.mjs');
+  const base = { peak: .95, end: .95, idle: 0 };
+  const reference = { ...base, middle: .83, frames: [
+    { ms: -710, latency: 705 }, { ms: 42, latency: 82 }, { ms: 201, latency: 58 }
+  ] };
+  const replay = { ...base, middle: .01, frames: [
+    { ms: -102, latency: 100 }, { ms: 44, latency: 590 }, { ms: 635, latency: 60 }
+  ] };
+  const reason = 'fade transient motion missing or mistimed';
+  assert.deepEqual(responseIssues('fade', reference, replay),
+    [reason + ' (slowest sample took 82 ms in the reference and 590 ms in the replay)']);
+  assert.deepEqual(responseIssues('fade', reference, { ...replay, middle: .52 }), []);
+  assert.deepEqual(responseIssues('fade', reference, { ...replay, frames: [{ ms: 0 }] }), [reason]);
+  assert.deepEqual(responseIssues('fade', { ...reference, frames: undefined }, replay), [reason]);
 });

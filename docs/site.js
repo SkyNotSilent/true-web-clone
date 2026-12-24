@@ -1,18 +1,21 @@
 for (const button of document.querySelectorAll('[data-copy]')) {
+  const label = (en, zh) => button.lang === 'zh-CN' ? zh : en;
+  let timer;
   button.addEventListener('click', async () => {
+    clearTimeout(timer);
     const block = document.getElementById(button.dataset.copy);
     try {
       await navigator.clipboard.writeText(block.textContent);
-      button.textContent = 'Copied';
+      button.textContent = label('Copied', '已复制');
     } catch {
       const range = document.createRange();
       range.selectNodeContents(block);
       const selection = window.getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
-      button.textContent = 'Selected';
+      button.textContent = label('Selected', '已选中');
     }
-    setTimeout(() => { button.textContent = 'Copy'; }, 2000);
+    timer = setTimeout(() => { button.textContent = label('Copy', '复制'); }, 2000);
   });
 }
 
@@ -71,6 +74,7 @@ if (showroom) {
 
 const film = document.querySelector('#film video');
 if (film) {
+  if (location.hash === '#award') document.querySelector('#award').open = true;
   const panel = document.querySelector('#chapters');
   const chapters = [...panel.querySelectorAll('button')];
   const language = document.querySelector('#language');
@@ -125,6 +129,17 @@ if (film) {
     });
   }
   if (new URLSearchParams(location.search).get('lang') === 'zh') changeLanguage('zh', false);
+  // A first chapter seek needs the MP4 index. Wait for the film to enter
+  // the viewport before asking for it, and respect data-saving mode.
+  if ('IntersectionObserver' in window && !navigator.connection?.saveData) {
+    const visible = new IntersectionObserver(entries => {
+      if (entries.some(item => item.isIntersecting)) {
+        visible.disconnect();
+        if (!film.readyState && film.preload === 'none') film.preload = 'metadata';
+      }
+    });
+    visible.observe(film);
+  }
   language.hidden = false;
   const seek = frame => {
     if (film.readyState === 0) film.preload = 'metadata';

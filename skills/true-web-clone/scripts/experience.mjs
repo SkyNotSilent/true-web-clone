@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { PNG } from 'pngjs';
 import { chromium } from 'playwright';
+import { baseView, profiles } from './profiles.mjs';
 
 // Full Chrome may expose GPU adapters and codecs that the headless shell
 // does not. Pin the engine for every replay, including offline verification.
@@ -27,6 +28,7 @@ export function validRegion(r) {
 }
 
 export function validateSteps(plan) {
+  profiles(plan);
   if (!Array.isArray(plan.steps)) throw new Error('Expected an array of steps');
   for (const key of ['experience', 'declaredMedia', 'recoverMedia', 'preservePaths', 'motion']) {
     if (plan[key] !== undefined && typeof plan[key] !== 'boolean') throw new Error(key + ' must be boolean');
@@ -200,6 +202,19 @@ function changed(a, b) {
     if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 72) count++;
   }
   return count * 3 / a.length;
+}
+
+// During a full-screen replacement the first and last pictures can differ
+// almost everywhere. A moving frame still differs from BOTH endpoints.
+export function motionSummary(samples, baseline) {
+  const start = samples[baseline], finish = samples.at(-1);
+  let peak = 0, middle = 0;
+  for (const sample of samples.slice(baseline + 1)) {
+    const fromStart = changed(start, sample);
+    peak = Math.max(peak, fromStart);
+    middle = Math.max(middle, Math.min(fromStart, changed(finish, sample)));
+  }
+  return { idle: changed(samples[0], start), peak, end: changed(start, finish), middle };
 }
 
 function beginSample(interactive) {
@@ -519,13 +534,11 @@ export async function traceInput(page, cdp, dir, name, step, run, entrance = fal
     samples.push(colors);
     await writeFile(join(dir, frame.file), png);
   }
-  const idle = changed(samples[0], samples[baseline]);
-  const ratios = samples.slice(baseline + 1).map(s => changed(samples[baseline], s));
   const checks = ['exposed', 'gone', 'dismissed', 'expect', 'minY', 'maxY', 'video', 'textureVideo', 'motion', 'travel',
     'startOn', 'whileHeld', 'during', 'still', 'caption']
     .filter(k => step[k] !== undefined && step[k] !== false);
-  const trace = { action: entrance ? 'entrance' : actionOf(step), checks, region, frames, idle, travel, peak: Math.max(...ratios),
-    end: ratios.at(-1), ...videoActivity(frames, baseline), textures };
+  const trace = { action: entrance ? 'entrance' : actionOf(step), checks, region, frames, travel,
+    ...motionSummary(samples, baseline), ...videoActivity(frames, baseline), textures };
   return { trace, gap: error ? 'action failed ' + error.message.split('\n')[0].slice(0, 160) : gap };
 }
 
@@ -534,7 +547,11 @@ export function responseIssues(id, source, local) {
   if (!local) return [id + ' missing response samples'];
   const issues = [];
   if (source.peak >= .003 && local.peak < source.peak * .12) issues.push(id + ' much weaker motion response');
-  if (source.peak - source.end >= .04 && local.peak - local.end < (source.peak - source.end) * .1) {
+  // Only switch signals when a majority of the observed pixels changed and
+  // both baselines were quiet. Keep the prior check for returns and old files.
+  const replacement = [source, local].every(t => t.end > .5 && t.idle < .01 && Number.isFinite(t.middle));
+  const transient = t => replacement ? t.middle : t.peak - t.end;
+  if (transient(source) >= .04 && transient(local) < transient(source) * .1) {
     issues.push(id + ' transient motion missing or mistimed');
   }
   if (source.playing > local.playing) issues.push(id + ' fewer visible videos advancing');
@@ -547,7 +564,7 @@ export async function timeline(dir, plan, original, replay, issues, edited = fal
   for (const [id, state] of Object.entries(replay.states)) {
     if (!state.trace) continue;
     const [view, index] = id.split('-');
-    const step = plan.steps.filter(s => !s.view || s.view === view)[index - 1] ||
+    const step = plan.steps.filter(s => !s.view || s.view === baseView(view))[index - 1] ||
       (plan.entranceMs ? { entranceMs: plan.entranceMs } : {});
     rows.push({ id, step, before: original?.states[id]?.trace, after: state.trace });
   }

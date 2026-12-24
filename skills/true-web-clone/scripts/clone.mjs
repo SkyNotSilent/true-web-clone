@@ -6,6 +6,7 @@ import { assess, observe } from './check.mjs';
 import { serve } from './serve.mjs';
 import { comparison } from './report.mjs';
 import { launch, timeline, validateSteps } from './experience.mjs';
+import { baseView } from './profiles.mjs';
 
 const read = async path => JSON.parse(await readFile(path, 'utf8'));
 const save = (path, data) => writeFile(path, JSON.stringify(data, null, 2) + '\n');
@@ -13,7 +14,7 @@ const usage = 'node clone.mjs URL|plan.json [--inspect|--experience] [--browser 
 
 function coverage(views = {}, steps) {
   return Object.fromEntries(Object.entries(views).map(([view, { controls, ...signals }]) => {
-    const actions = steps.filter(s => !s.view || s.view === view);
+    const actions = steps.filter(s => !s.view || s.view === baseView(view));
     const attempted = c => actions.some(a => (c.kind === 'hover' ? a.hover : a.click) === c.selector);
     return [view, { ...signals,
       attemptedControls: controls.filter(attempted),

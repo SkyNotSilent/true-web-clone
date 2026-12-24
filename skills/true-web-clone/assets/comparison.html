@@ -80,14 +80,17 @@ function buttons(id, items, selected, onSelect) {
   }));
 }
 function render() {
+  const devices = [...new Set(current.frames.map(f => f.view))];
+  if (!devices.includes(device)) { device = devices[0]; index = 0; }
   const frames = current.frames.filter(f => f.view === device);
   const frame = frames[index];
   const modes = ['Pair','Source','Local','Diff'];
   buttons('sites', cases.map(c => c.host), cases.indexOf(current), i => {
     current = cases[i]; index = 0; el('notes').open = current.status === 'REVIEW';
   });
-  buttons('devices', ['Desktop','Mobile'], device === 'desktop' ? 0 : 1, i => {
-    device = i ? 'mobile' : 'desktop'; index = 0;
+  const names = devices.map(d => d === 'desktop' ? 'Desktop' : d === 'mobile' ? 'Mobile' : 'Mobile ' + d.slice(7,-1) + '×');
+  buttons('devices', names, devices.indexOf(device), i => {
+    device = devices[i]; index = 0;
   });
   buttons('modes', modes, modes.indexOf(mode), i => mode = modes[i]);
   el('steps').replaceChildren(...frames.map((f, i) => new Option((i + 1) + ' / ' + f.label, i)));

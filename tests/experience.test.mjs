@@ -988,3 +988,89 @@ test('file video clocks without fresh frames do not prove a working video textur
   assert.equal(result.advancing, 1);
   assert.equal(result.calls.drawImage, 3);
 });
+
+test('extra touch densities reject duplicate, unsafe or unbounded profiles', async () => {
+  const { validateSteps } = await import('../skills/true-web-clone/scripts/experience.mjs');
+  for (const extraMobileDpr of [1, null, [1], [0], [2,2], [2.001], [4], [1.5,1.75,2,3], ['2'], ['../']]) {
+    assert.throws(() => validateSteps({ steps: [], extraMobileDpr }), /extraMobileDpr/);
+  }
+  validateSteps({ steps: [], extraMobileDpr: [1.75,2,3] });
+});
+
+test('one capture keeps density-selected images, actions and edits on an offline touch replay', async t => {
+  const root = await temp(t);
+  const server = createServer((req, res) => {
+    if (req.url === '/') res.writeHead(200, { 'Content-Type': 'text/html' }).end(`<!doctype html>
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <h1>Field guide</h1>
+      <img width="190" height="200" src="a.svg" srcset="a.svg 1x, b.svg 2x, c.svg 3x">
+      <button onclick="this.nextElementSibling.hidden=false">Show</button><p hidden>Read more</p>`);
+    else if (/^\/[abc]\.svg$/.test(req.url)) {
+      const fill = { a: 'salmon', b: 'blue', c: 'green' }[req.url[1]];
+      res.writeHead(200, { 'Content-Type':'image/svg+xml' });
+      res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="190" height="200"><rect width="190" height="200" fill="`+fill+`"/></svg>`);
+    } else res.writeHead(404).end();
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const plan = join(root,'plan.json'), out = join(root,'original'), variant = join(root,'variant');
+  const url = 'http://127.0.0.1:'+server.address().port+'/';
+  await put(plan, {url, experience:true, settleMs:250, extraMobileDpr:[2,3], steps:[
+    {view:'mobile', name:'Reveal', click:'button', exposed:'p', waitMs:350}
+  ]});
+  const capture = await cli('clone',plan,'--out',out);
+  assert.equal(capture.code,0,capture.stderr);
+  server.close();
+  const manifest = await json(join(out,'ASSETS.json'));
+  for (const asset of ['a.svg','b.svg','c.svg']) assert.ok(manifest.assets.some(a => a.url === url+asset),asset);
+  const original = await json(join(out,'EXPERIENCE.json'));
+  const ids = ['mobile-1','mobile@2x-1','mobile@3x-1'];
+  for (const id of ids) assert.equal(original.rows.find(r=>r.id===id)?.step.name,'Reveal');
+  const edits = join(root,'edits.json');
+  await put(edits,[{ selector:'h1', text:'Second edition', after:{desktop:0,mobile:1} }]);
+  const change = await cli('edit',out,edits,'--out',variant);
+  assert.equal(change.code,0,change.stderr);
+  const report = await json(join(variant,'EDIT-REPORT.json'));
+  for (const id of ids) assert.ok(report.local.states[id]?.trace);
+  const {openReplay} = await import('../skills/true-web-clone/scripts/play.mjs');
+  const replay = await openReplay(variant,{headless:true,touch:true,dpr:2});
+  try {
+    assert.equal(await replay.page.evaluate(()=>devicePixelRatio),2);
+    await replay.page.locator('h1').filter({ hasText: 'Second edition' }).waitFor({ timeout: 4000 });
+    assert.equal(await replay.page.locator('img').evaluate(el=>new URL(el.currentSrc).pathname),'/b.svg');
+    assert.equal(replay.stats.missing,0);
+  } finally { await replay.close(); }
+  await assert.rejects(openReplay(variant,{headless:true,dpr:2}), /touch/);
+  const { chromium } = await import('../skills/true-web-clone/node_modules/playwright/index.mjs');
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(new URL('file://' + join(out,'comparison.html')).href);
+    await page.getByRole('button',{name:'Mobile 3×'}).click({timeout:3000});
+    assert.match(await page.locator('#screens img').first().getAttribute('src'),/mobile@3x/);
+    await page.goto(new URL('file://' + join(variant,'experience.html')).href);
+    await page.locator('#view').selectOption('mobile@2x',{timeout:3000});
+    assert.match(await page.locator('main img').first().getAttribute('src'),/mobile@2x/);
+  } finally { await browser.close(); }
+});
+
+test('large scene changes need an intermediate frame even when a new palette saturates the pixel count', async () => {
+  const { responseIssues, motionSummary } = await import('../skills/true-web-clone/scripts/experience.mjs');
+  const source = { peak: .86, end: .73, middle: .62, idle: 0 };
+  const variant = { peak: .94, end: .94, middle: .64, idle: 0 };
+  const missing = ['slide transient motion missing or mistimed'];
+  assert.deepEqual(responseIssues('slide', source, variant), []);
+  assert.deepEqual(responseIssues('slide', variant, { ...variant, middle: 0 }), missing);
+  // Missing legacy samples, moving backgrounds and lost return transitions
+  // must not be dismissed as changes to the color of a whole screen.
+  assert.deepEqual(responseIssues('slide', source, { ...variant, middle: undefined }), missing);
+  assert.deepEqual(responseIssues('slide', source, { ...variant, idle:.25 }), missing);
+  assert.deepEqual(responseIssues('slide', { ...source, end:0 }, variant), missing);
+  const stripe = pixels => Uint8Array.from([...pixels].flatMap(c => Array(3).fill(c==='1'?255:0)));
+  const start = stripe('0000'), half = stripe('1100'), finish = stripe('1111');
+  const slide = motionSummary([start,start,half,finish],1);
+  const cut = motionSummary([start,start,finish,finish],1);
+  assert.deepEqual(slide, { idle:0, peak:1, end:1, middle:.5 });
+  assert.equal(cut.middle, 0);
+  assert.deepEqual(responseIssues('slide', slide, cut), missing);
+});

@@ -91,7 +91,7 @@ function show() {
   const row = rows[step.selectedIndex];
   const main = $('main');
   main.replaceChildren();
-  main.className = view.value;
+  main.className = view.value.split('@')[0];
   frames = [row.before, row.after].map((trace, index) => {
     const el = document.createElement('figure');
     el.innerHTML = '<figcaption><b></b><time></time></figcaption><div class="frame"><img><div hidden class="region"></div><i hidden class="pointer"></i></div><p class="stats"></p>';
@@ -106,6 +106,7 @@ function show() {
       Object.assign(area.style, {left:pct(x),top:pct(y),width:pct(w),height:pct(h)});
     }
     const stats = ['Peak ' + pct(trace.peak)];
+    if (trace.middle !== undefined) stats.push('Between ' + pct(trace.middle));
     if (trace.action !== 'entrance') stats.push('Idle ' + pct(trace.idle));
     if (trace.checks.includes('whileHeld')) {
       stats.push('Pressed state in ' + trace.frames.filter(f => f.pointer?.down && f.heldState).length + ' held samples');
@@ -177,6 +178,9 @@ slider.oninput = () => { pause(); seek(+slider.value); };
 $('#next').onclick = () => { step.selectedIndex = (step.selectedIndex + 1) % rows.length; show(); };
 step.onchange = show;
 view.onchange = filter;
+for (const id of new Set(data.rows.map(row => row.id.split('-')[0]))) {
+  if (id.startsWith('mobile@')) view.add(new Option('Touch ' + id.slice(7,-1) + '×', id));
+}
 if (matchMedia('(max-width:620px)').matches && data.rows.some(row => row.id.startsWith('mobile-'))) view.value = 'mobile';
 filter();
 </script>

@@ -3,6 +3,7 @@ import { copyFile, mkdir, readFile, realpath, writeFile } from 'node:fs/promises
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { PNG } from 'pngjs';
+import { baseView, profiles } from './profiles.mjs';
 import { serve } from './serve.mjs';
 import { inspectView } from './discover.mjs';
 import { observe } from './check.mjs';
@@ -176,7 +177,9 @@ async function variant(input, file, dest) {
       if (!state.trace) continue;
       states[id] = { trace: state.trace };
       for (const frame of state.trace.frames) {
-        if (!/^evidence\/local-(desktop|mobile)-\d+-t\d+\.png$/.test(frame.file)) throw new Error('Invalid trace path');
+        if (!/^evidence\/local-(desktop|mobile(?:@\d(?:\.\d{1,2})?x)?)-\d+-t\d+\.png$/.test(frame.file)) {
+          throw new Error('Invalid trace path');
+        }
         const target = frame.file.replace('/local-', '/before-');
         await copyFile(await contained(root, frame.file), join(dir, target));
         frame.file = target;
@@ -393,7 +396,7 @@ async function verify(dir) {
     const suggestions = [], advice = [];
     const check = async (page, view, result, index, final, state, cdp) => {
       const { errors, ink, lines, early, captions, conditionalColors } =
-        await page.evaluate(checkChanges, { rules: changes, index, final, view });
+        await page.evaluate(checkChanges, { rules: changes, index, final, view: baseView(view) });
       if (conditionalColors.length) state.conditionalColors = conditionalColors;
       if (captions.length) {
         const session = cdp || await page.context().newCDPSession(page);
@@ -432,7 +435,7 @@ async function verify(dir) {
     const local = await observe(browser, dir, plan, preview.url, null, skipped, check);
     for (const { selector, colorWhen } of changes) {
       if (!colorWhen) continue;
-      for (const view of ['desktop', 'mobile']) {
+      for (const { id: view } of profiles(plan)) {
         const checks = Object.entries(local.states).filter(([key]) => key.startsWith(view + '-'))
           .flatMap(([, s]) => s.conditionalColors || []).filter(probe => probe.selector === selector);
         if (!checks.some(probe => probe.active)) local.gaps.push(view + ' ' + selector + ' never checked in ' + colorWhen);

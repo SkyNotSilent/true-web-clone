@@ -6,10 +6,14 @@ import { parseArgs } from 'node:util';
 import { matchesServer, views } from './check.mjs';
 import { launch } from './experience.mjs';
 import { serve } from './serve.mjs';
+import { baseView, profiles } from './profiles.mjs';
 
-export async function openReplay(dir, { touch = false, browser, headless = false, onIssue } = {}) {
+export async function openReplay(dir, { touch = false, dpr = 1, browser, headless = false, onIssue } = {}) {
   const { plan } = JSON.parse(await readFile(join(dir, 'ASSETS.json'), 'utf8'));
-  const view = touch ? 'mobile' : 'desktop';
+  const device = touch ? 'mobile' : 'desktop';
+  const profile = profiles(plan).find(p => baseView(p.id) === device && p.dpr === Number(dpr));
+  if (!profile) throw new Error('Use --touch with a density saved in extraMobileDpr');
+  const view = profile.id;
   const stats = { view, matchesServer: await matchesServer(dir), missing: 0, blocked: 0, exceptions: 0 };
   const flag = key => {
     stats[key]++;
@@ -23,7 +27,7 @@ export async function openReplay(dir, { touch = false, browser, headless = false
   })();
   try {
     engine = await launch({ browser: browser ?? plan.browser }, headless);
-    const ctx = await engine.newContext({ viewport: views[view], hasTouch: touch, isMobile: touch,
+    const ctx = await engine.newContext({ viewport: views[device], hasTouch: touch, isMobile: touch, deviceScaleFactor: profile.dpr,
       serviceWorkers: 'block', acceptDownloads: false });
     const page = await ctx.newPage();
     const home = new URL(url).origin;
@@ -54,10 +58,10 @@ export async function openReplay(dir, { touch = false, browser, headless = false
 
 async function main() {
   const { positionals, values } = parseArgs({
-    options: { touch: { type: 'boolean' }, browser: { type: 'string' }, help: { type: 'boolean' } },
+    options: { touch: { type: 'boolean' }, dpr: { type: 'string' }, browser: { type: 'string' }, help: { type: 'boolean' } },
     allowPositionals: true
   });
-  const usage = 'node play.mjs DIR [--touch] [--browser chrome|chromium]';
+  const usage = 'node play.mjs DIR [--touch [--dpr 2]] [--browser chrome|chromium]';
   if (values.help) return console.log(usage);
   if (positionals.length !== 1) throw new Error(usage);
   const run = await openReplay(resolve(positionals[0]), {

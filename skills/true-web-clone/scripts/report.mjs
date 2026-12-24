@@ -1,13 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { baseView } from './profiles.mjs';
 
 const read = async path => JSON.parse(await readFile(path, 'utf8'));
 
 function summary({ plan, assets, skipped }, { status, states, issues, source: baseline }, prefix) {
   const frames = states.map(({ id, source, local, diff, diffRatio }) => {
     const [view, i] = id.split('-');
-    const action = plan.steps.filter(s => !s.view || s.view === view)[i - 1];
+    const action = plan.steps.filter(s => !s.view || s.view === baseView(view))[i - 1];
     let label = 'Initial';
     const selector = action?.click || action?.hover;
     const name = baseline.views?.[view]?.controls.find(c => c.selector === selector)?.label || selector;
@@ -19,7 +20,7 @@ function summary({ plan, assets, skipped }, { status, states, issues, source: ba
       fonts: local.fonts, canvases: local.canvas.length, y: local.y };
   });
   const untested = Object.entries(baseline.views || {}).flatMap(([view, info]) => info.controls
-    .filter(c => c.kind !== 'hover' && !plan.steps.some(s => (!s.view || s.view === view) && s.click === c.selector))
+    .filter(c => c.kind !== 'hover' && !plan.steps.some(s => (!s.view || s.view === baseView(view)) && s.click === c.selector))
     .map(c => view + ' · ' + (c.label || c.selector)));
   return { host: new URL(plan.url).host, prefix, status, frames, issues, skipped, untested,
     experience: Boolean(plan.experience), count: assets.length };

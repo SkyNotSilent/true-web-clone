@@ -17,6 +17,18 @@ For headed Chromium, install the full browser from the skill directory with `npx
 
 Try a path you did not record, then close the window. The terminal counts HTTP errors (`missing`), blocked requests and sockets (`blocked`), and page exceptions. These counts are for the current session only. The preview allows GET requests to its own loopback origin, blocks service workers and closes pop-ups. Browser policy can reject requests before the counters see them. Do not enter private data. The command leaves the original evidence untouched. A mismatch warning means this preview used a different server than the one shipped with the capture. Investigate gaps with a new plan on the source and repeat on the offline copy.
 
+## Check responsive images on a phone
+
+The default is 1× for both viewports. A browser can choose different resources for the same CSS width through `srcset`, `picture`, `image-set()` or JavaScript. Compare the requested URLs or an image's `currentSrc` at the target densities. For a canvas, check what is actually drawn after moving between items.
+
+Add `"extraMobileDpr":[1.75,2,3]` to a capture plan to include those device pixel ratios. Each extra profile runs the same mobile steps in a fresh context at 390 × 844 CSS pixels. Keep `"view":"mobile"` on the steps. Capture saves all observed resources together and adds separate evidence such as `mobile@2x-1` to the reports. Verification and variant builds reuse the profiles. Choose only the ratios you need. Up to three distinct numbers above 1 and at most 3 are allowed, with up to two decimal places. Each profile costs time and storage.
+
+```sh
+node "$SKILL_DIR/scripts/play.mjs" "$DIR" --touch --dpr 2 --browser chrome
+```
+
+Try the edited copy as well. A new ratio requires a new capture. Check for missing images and texture changes after swiping, changing theme and returning. A pass covers the tested paths and densities. Emulation cannot establish compatibility with every phone.
+
 ## Exercise motion
 
 A verification uses the installed server. A missing or different `serve.mjs` in the delivery raises a review issue. Use the matching skill version and inspect the actual standalone preview as well. Never run untrusted server code. Test the delivered page in a fresh browser with outside requests blocked.
@@ -68,6 +80,7 @@ With no explicit steps the motion run tries a wheel and reverse wheel on desktop
 - Visibility and scroll requirements are checked again at the end of the step. Keep recording for a few seconds after a panel closes. Include a second action or a playback check on the restored page. A brief flash of the homepage can precede a delayed failure.
 - `region` is `[left,top,width,height]`. Keep unrelated tickers and autoplay outside it. `motion: true` **on a step** requires a peak change of at least 0.1% in the sample. `video: true` needs at least one rendered, unpaused video clock advancing by 25 ms or more between samples. An integer such as `"video": 2` requires that many distinct advancing players. Use a separate step after opening a panel, such as `{"video":2,"videoSelector":"aside video","waitMs":1800}`. Supply a CSS selector matching the actual videos to exclude a background player. Inspect the frames for occlusion.
 - Open `experience.html` locally. Each pair shows two pre-input frames and samples during and after the action. Time is relative to input dispatch. `EXPERIENCE.json` includes frame times, capture latency, region, video clocks and issues. Large latency can miss fast effects. The sampled peak compares to the last pre-input frame, using a summed RGB difference above 72 on a sparse grid. Idle compares the two earlier frames. A local peak below 12% of a source peak of at least 0.3%, a greatly reduced transient or fewer advancing videos triggers review. These heuristics can misclassify independent motion. Check the visual result and the return state. Keep manual uncertainty explicit.
+- For a large scene change, look at **Between**. Each intermediate frame is compared to the start and the finish. The score is the largest of the smaller differences. A straight cut can change the entire screen with a score of zero. The transient check uses this score when both traces have less than 1% idle change and more than 50% change at the end. Other transitions and older reports use peak minus end. Inspect the motion yourself. A flash or a loading screen could also produce a high score.
 - In this mode the preview preserves URL paths for captured hosts whose path sets do not overlap. This allows runtime texture lookups by pathname. Set `"preservePaths": false` to keep all external origins namespaced. Asset bytes in byte-counted framework data remain intact. A protected dependency or a dynamically constructed external URL may still fail offline.
 
 ### Text that lets gestures through

@@ -5,6 +5,7 @@ import { PNG } from 'pngjs';
 import { checkControl, chooseSteps, inspectView, settle } from './discover.mjs';
 import { incidental } from './serve.mjs';
 import { gesture, observeTextures, responseIssues, traceInput } from './experience.mjs';
+import { baseView, profiles } from './profiles.mjs';
 
 export const views = {
   desktop: { width: 1440, height: 900 },
@@ -163,12 +164,14 @@ export async function observe(browser, dir, plan, url, capture, sourceSkips = []
   // CSP can reject a tracker before Playwright dispatches a route. Preserve the
   // exclusion only when the source capture deliberately blocked that service too.
   const excluded = target => incidental(target) && sourceSkips.includes('incidental ' + target.origin);
-  for (const [view, viewport] of Object.entries(views)) {
+  for (const { id: view, dpr } of profiles(plan)) {
+    const device = baseView(view);
+    const touch = device === 'mobile';
     const context = await browser.newContext({
-      viewport, isMobile: view === 'mobile', hasTouch: view === 'mobile',
+      viewport: views[device], isMobile: touch, hasTouch: touch, deviceScaleFactor: dpr,
       serviceWorkers: 'block', acceptDownloads: false
     });
-    if (plan.steps.some(step => step.textureVideo && (!step.view || step.view === view))) {
+    if (plan.steps.some(step => step.textureVideo && (!step.view || step.view === device))) {
       await context.addInitScript(observeTextures);
     }
     const page = await context.newPage();
@@ -252,9 +255,11 @@ export async function observe(browser, dir, plan, url, capture, sourceSkips = []
       if (capture) {
         const signals = await page.evaluate(inspectView);
         result.views[view] = signals;
-        if (plan.discover && !inspectOnly) plan.steps.push(...chooseSteps(view, signals, plan.focus?.[view], plan.experience));
+        if (plan.discover && !inspectOnly && dpr === 1) {
+          plan.steps.push(...chooseSteps(device, signals, plan.focus?.[device], plan.experience));
+        }
       }
-      const steps = inspectOnly ? [{}] : [{}, ...plan.steps.filter(s => !s.view || s.view === view)];
+      const steps = inspectOnly ? [{}] : [{}, ...plan.steps.filter(s => !s.view || s.view === device)];
       const progress = {};
       for (const [index, step] of steps.entries()) {
         const id = view + '-' + index;
@@ -266,7 +271,7 @@ export async function observe(browser, dir, plan, url, capture, sourceSkips = []
           progress.inputs = 0;
           const sample = !index && entrance ? entrance :
             await traceInput(page, cdp, dir, mode + '-' + id, step,
-              () => exercise(page, step, plan.discover, cdp, view === 'mobile', progress));
+              () => exercise(page, step, plan.discover, cdp, touch, progress));
           trace = sample.trace;
           if (step.repeat) trace.inputs = progress.inputs || 0;
           if (sample.gap) result.gaps.push(id + ' ' + sample.gap);

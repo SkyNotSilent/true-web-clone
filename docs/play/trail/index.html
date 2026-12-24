@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Outpost · Field journal</title>
+  <meta name="description" content="A two-story outdoor photo carousel. A local image replacement example for True Web Clone.">
+  <link rel="stylesheet" href="journal.css">
+  <script defer src="journal.js"></script>
+</head>
+<body id="journal">
+  <header>
+    <strong><svg viewBox="0 0 40 32" width="40" aria-hidden="true"><path fill="currentColor" d="M0 30 16 2h9L9 30zm14 0L26 9l12 21h-9l-3-6-3 6z"/></svg>Outpost</strong>
+    <span>Field journal</span>
+    <div aria-live="polite"><b id="count">01</b> &nbsp; / &nbsp; 02</div>
+  </header>
+  <main aria-label="Cover stories" id="stories" data-page="1">
+    <article>
+      <img src="ridge.webp" id="cover" alt="" width="1672" height="941" draggable="false">
+      <section>
+        <p id="label">Trail running</p>
+        <h1 id="lead">Ridge run.</h1>
+      </section>
+    </article>
+    <article aria-hidden="true">
+      <img src="drift.webp" alt="" width="1672" height="941" draggable="false">
+      <section>
+        <p>Snowboarding</p>
+        <h2>Cold front.</h2>
+      </section>
+    </article>
+  </main>
+  <footer>
+    <button id="flip" type="button" aria-label="Switch story">
+      <svg width="42" viewBox="0 0 48 32" aria-hidden="true"><path d="M0 16h46M31 1l15 15-15 15" fill="none" stroke="currentColor" stroke-width="2.3"/></svg>
+    </button>
+    <span>Drag to explore</span><i aria-hidden="true"></i>
+  </footer>
+</body>
+</html>

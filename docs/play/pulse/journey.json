@@ -1,0 +1,14 @@
+{
+  "url": "https://skynotsilent.github.io/true-web-clone/play/pulse/",
+  "experience": true,
+  "ready": "canvas",
+  "steps": [
+    { "name": "Pause the background wave", "click": "#play", "exposed": "#play[aria-label^=Play]", "waitMs": 550 },
+    { "name": "Check the resting letters", "still": true, "waitMs": 600 },
+    { "name": "Hold and release the letters", "hold": [0.44,0.52,1100], "startOn": "canvas", "whileHeld": "#press", "motion": true, "waitMs": 1550 },
+    { "name": "Check the letters settle", "still": true, "waitMs": 650 },
+    { "name": "Switch to lines", "click": "#line", "exposed": "#line[aria-pressed=true]", "motion": true, "waitMs": 800 },
+    { "name": "Restore dots", "click": "#dot", "exposed": "#dot[aria-pressed=true]", "motion": true, "waitMs": 800 },
+    { "name": "Resume", "click": "#play", "exposed": "#play[aria-label^=Pause]", "motion": true, "waitMs": 850 }
+  ]
+}

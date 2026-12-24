@@ -10,7 +10,7 @@ footer{border-top:1px solid;height:clamp(64px,9vh,96px)}
 main{flex:1;display:grid;grid-template-columns:41% 59%;align-items:center;padding:5.8vh 0;gap:0}
 .eyebrow{justify-content:flex-start;margin:0 0 2.2vw;text-transform:uppercase}
 .eyebrow b{width:11px;height:11px;background:var(--sleeve);border-radius:50%}
-h1{font-size:min(10.1vw,18vh);font-weight:600;letter-spacing:-.053em;line-height:.94;margin:0 0 .24em;max-width:3.38em;overflow-wrap:normal}
+h1{font-size:min(10.1vw,18vh);font-weight:600;letter-spacing:-.053em;line-height:.94;margin:0 0 .24em;max-width:3.38em;overflow-wrap:anywhere}
 #artist{margin:0 0 3vw;font-size:clamp(21px,2.3vw,42px);letter-spacing:-.045em}
 button{cursor:pointer;border:1px solid var(--ink);background:var(--ink);padding:.93em 1.45em;color:white;border-radius:99px;font:500 clamp(15px,1.22vw,23px) "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.01em}
 button:after{content:'+';margin-left:2.6em;font-size:1.22em;line-height:.9}

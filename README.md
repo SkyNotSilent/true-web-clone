@@ -2,9 +2,14 @@
 
 **Turn a public web page into an editable local prototype.** Keep an original, try a redesign and check that the interactions still work.
 
-[Try the editor](https://skynotsilent.github.io/true-web-clone/demo/?studio=1) · [Watch 32s](https://skynotsilent.github.io/true-web-clone/#film) · [Download the skill](https://skynotsilent.github.io/true-web-clone/download/true-web-clone.zip) · [Motion tests](https://skynotsilent.github.io/true-web-clone/trials.html) · [简体中文](README.zh-CN.md)
+[Try four live sites](https://skynotsilent.github.io/true-web-clone/play/) · [Watch 24s](https://skynotsilent.github.io/true-web-clone/#film) · [Download the skill](https://skynotsilent.github.io/true-web-clone/download/true-web-clone.zip) · [Motion tests](https://skynotsilent.github.io/true-web-clone/trials.html) · [简体中文](README.zh-CN.md)
 
-[![Night Shift becomes Day Break in the True Web Clone walkthrough](docs/media/poster.jpg)](https://skynotsilent.github.io/true-web-clone/#film)
+<a href="https://skynotsilent.github.io/true-web-clone/#film">
+  <picture>
+    <source media="(prefers-reduced-motion: no-preference)" srcset="docs/media/preview.webp">
+    <img src="docs/media/poster.jpg" width="960" alt="Watch True Web Clone in action with a WebGL sculpture, kinetic type, a photo carousel and a record sleeve">
+  </picture>
+</a>
 
 True Web Clone is an open-source **Codex skill** and a **Node.js command line tool**. It uses Playwright to save the HTML, styles, scripts and assets a page requests. It records interactions at two viewport sizes and replays them against the local copy. The same workflow runs on unfamiliar URLs. The case studies stay outside the skill.
 
@@ -12,7 +17,18 @@ True Web Clone is an open-source **Codex skill** and a **Node.js command line to
 - **Developers** can check a migration against a frozen reference, down to a menu, a lazy image or a missing font.
 - **Teams** can build several options from one capture. An edits file records what changed and a browser report shows what was tested.
 
-**[Try an edit in your browser](https://skynotsilent.github.io/true-web-clone/demo/?studio=1)**. Pick **Night Shift**, type a new album title, choose **Preview page** and open **Tracklist**. Watch the record slide out. Choose **Export edits** to keep your changes as JSON. Reload to start over. The [unedited demo](https://skynotsilent.github.io/true-web-clone/demo/) stays intact.
+## Try the same gesture after a redesign
+
+Open any example. Change a headline or color and switch between **Original** and **Edited** during the interaction. The [playground](https://skynotsilent.github.io/true-web-clone/play/) previews edits on bundled sites in your browser. Save `edits.json` and [apply it to a local capture](examples/playground/).
+
+| Live example | What to change | What to try |
+| --- | --- | --- |
+| [3D sculpture](https://skynotsilent.github.io/true-web-clone/play/#alloy) | Metal finish and title | Drag to rotate. Switch shapes and return. |
+| [Kinetic type](https://skynotsilent.github.io/true-web-clone/play/#pulse) | Letters and ink | Hold, move and release. Switch from dots to lines. |
+| [Photo carousel](https://skynotsilent.github.io/true-web-clone/play/#trail) | Upload a new cover locally | Swipe to the snow story and return. Save the cover beside the JSON. |
+| [Record sleeve](https://skynotsilent.github.io/true-web-clone/play/#vinyl) | Album name and palette | Open and close the tracks. Watch the record slide back. |
+
+**[Pick an element in Studio](https://skynotsilent.github.io/true-web-clone/demo/?studio=1)**. Select **Night Shift**, type a new album title, choose **Preview page** and open **Tracklist**. Choose **Export edits** to keep your changes. The [original demo](https://skynotsilent.github.io/true-web-clone/demo/) stays intact.
 
 ## Try it in Codex
 
@@ -95,13 +111,15 @@ node "$SKILL/scripts/play.mjs" outputs/variant --browser chrome
 node "$SKILL/scripts/play.mjs" outputs/variant --browser chrome --touch
 ```
 
+Images missing on a phone? The same width can request different files at 1×, 2× and 3×. Include `"extraMobileDpr":[2,3]` in your [capture plan](skills/true-web-clone/references/runner.md#check-responsive-images-on-a-phone) and try `--touch --dpr 2` on both copies.
+
 For a title that animates word by word, [preserve its layers and limit color to a theme](skills/true-web-clone/references/editing.md#change-an-animated-title-in-one-theme). The JSON can change the label in both modes and leave the site's own light-mode color intact.
 
 ## What did the skill change?
 
 [Ten Awwwards sites tested with GPT-5.6 sol](examples/motion-trial/) cover a WebGPU gallery, a video panel, rotating headlines, an immersive exhibition, virtual scrolling, a press-and-hold scene, two spinning wheels, generative art, a 3D story with chapter jumps and a live clock with a swipeable portfolio. We used fresh contexts with and without the skill. We exercised each source in Chrome, blocked outside requests for the copies and repeated the journey after editing.
 
-**[What happens after you close the panel?](https://skynotsilent.github.io/true-web-clone/trials.html)** On Baseline Studio, both agents in the follow-up trial got three videos playing. The unaided replay briefly returned home and then showed an error. The skill-assisted replay kept playing. In the first trial the unaided replay returned successfully and the older skill lost playback. The [case notes and measurements](examples/motion-trial/) keep the different prompts and builds separate.
+**[What happens after you close the panel?](https://skynotsilent.github.io/true-web-clone/trials.html)** On Baseline Studio, both follow-up runs got three videos playing. The unaided redesign briefly returned home and then showed an error. The assisted redesign kept playing. Three more runs at normal browser speed reproduced this difference. Two recordings with controlled animation timing missed the error. The [case notes and measurements](examples/motion-trial/) separate the original trial from these rechecks.
 
 **[Can a paused page still react?](https://skynotsilent.github.io/true-web-clone/trials.html#pulse)** Both booleanSequence redesigns produced a ripple when tapped during Pause. Switch the symbol set and the difference becomes visible. The unaided edit changed the whole blue theme. The assisted one kept the yellow confined to the requested sentence. We used a second JSON file to improve its readability on white.
 

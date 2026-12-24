@@ -1,0 +1,6 @@
+[
+  { "selector": "#journal", "style": { "--accent": "#dcff69" } },
+  { "selector": "#lead", "text": "Dusk ride." },
+  { "selector": "#label", "text": "Road cycling" },
+  { "selector": "#cover", "image": "sunset.webp" }
+]

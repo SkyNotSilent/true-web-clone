@@ -1,0 +1,9 @@
+{
+  "url": "https://skynotsilent.github.io/true-web-clone/play/trail/",
+  "experience": true,
+  "steps": [
+    { "name": "Reveal the second cover", "view": "desktop", "drag": [0.77,0.46,0.28,0.49], "startOn": "#stories", "motion": true, "exposed": "#stories[data-page='2']", "waitMs": 900 },
+    { "name": "Swipe to the second cover", "view": "mobile", "swipe": [0.81,0.43,0.24,0.44], "startOn": "#stories", "motion": true, "exposed": "#stories[data-page='2']", "waitMs": 900 },
+    { "name": "Bring the cover back", "click": "#flip", "motion": true, "exposed": "#stories[data-page='1']", "waitMs": 900 }
+  ]
+}

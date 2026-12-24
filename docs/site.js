@@ -1,18 +1,3 @@
-const shot = document.querySelector('#shot');
-const labels = {
-  before: ['original / Night Shift', 'Night Shift album page with a blue sleeve and Tracklist button'],
-  after: ['variant / Day Break', 'Day Break album page with a red sleeve and Explore tracks button']
-};
-const modes = document.querySelectorAll('[data-mode]');
-for (const button of modes) {
-  button.addEventListener('click', () => {
-    const key = button.dataset.mode;
-    shot.src = 'media/' + key + '.jpg';
-    shot.alt = labels[key][1];
-    document.querySelector('#file').textContent = labels[key][0];
-    for (const item of modes) item.setAttribute('aria-pressed', String(item === button));
-  });
-}
 for (const button of document.querySelectorAll('[data-copy]')) {
   button.addEventListener('click', async () => {
     const block = document.getElementById(button.dataset.copy);
@@ -29,4 +14,33 @@ for (const button of document.querySelectorAll('[data-copy]')) {
     }
     setTimeout(() => { button.textContent = 'Copy'; }, 2000);
   });
+}
+
+const film = document.querySelector('#film video');
+if (film) {
+  const panel = document.querySelector('#chapters');
+  const chapters = [...panel.querySelectorAll('button')];
+  const seek = frame => {
+    if (film.readyState === 0) film.preload = 'metadata';
+    film.currentTime = frame / 60;
+    film.play().catch(() => film.focus());
+    film.scrollIntoView({ block: 'center', behavior: 'instant' });
+  };
+  for (const button of chapters) {
+    button.addEventListener('click', () => seek(Number(button.dataset.frame)));
+  }
+  document.querySelector('.watch').addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    seek(0);
+  });
+  const mark = () => {
+    const active = film.ended ? null : chapters.findLast(b => Number(b.dataset.frame) <= film.currentTime * 60 + 0.01);
+    for (const button of chapters) {
+      if (button === active) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    }
+  };
+  for (const event of ['play', 'seeked', 'timeupdate', 'ended']) film.addEventListener(event, mark);
+  panel.hidden = false;
 }

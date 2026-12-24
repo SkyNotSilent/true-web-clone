@@ -1,0 +1,4 @@
+[
+  { "selector": "#print", "style": { "--base": "#ff502c", "--type": "#1b130f", "--marks": "#1b130f" } },
+  { "selector": "#word", "text": "ECHO" }
+]

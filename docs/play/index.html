@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Remix a live website · True Web Clone playground</title>
+  <meta name="description" content="Edit a 3D gallery, animated type, photo carousel or record shop. Try touch interactions, compare two versions and export a reusable edits.json in your browser.">
+  <meta name="theme-color" content="#121310">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://skynotsilent.github.io/true-web-clone/play/">
+  <meta property="og:title" content="Four interactive websites you can remix">
+  <meta property="og:image" content="https://skynotsilent.github.io/true-web-clone/media/poster.jpg">
+  <meta property="og:url" content="https://skynotsilent.github.io/true-web-clone/play/">
+  <meta property="og:description" content="Edit a working demo, then try the same gestures again.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="live.css">
+  <link rel="stylesheet" href="play.css">
+  <script src="live.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../"><img width="26" height="26" src="../icon.svg" alt="">True Web Clone</a>
+    <h1>Playground</h1>
+    <nav><a href="../#film">Watch 24s</a><a href="../#start">Get the skill ↗</a></nav>
+  </header>
+  <main>
+    <div id="samples" role="group" aria-label="Choose a site"></div>
+    <section class="work" aria-label="Live website">
+      <div class="tools">
+        <div class="choose" role="group" aria-label="Version">
+          <button type="button" data-version="original">Original</button>
+          <button type="button" data-version="edited" aria-pressed="true">Edited</button>
+        </div>
+        <div class="choose view" role="group" aria-label="Preview width">
+          <button type="button" data-width="wide" aria-pressed="true">Wide</button>
+          <button type="button" data-width="phone">Phone</button>
+        </div>
+      </div>
+      <div class="desk"><div id="stage" aria-busy="true"></div></div>
+      <div class="instructions">
+        <p id="desk-hint" role="status">Choose a site to try it.</p>
+        <a id="source" target="_blank" rel="noopener" href="alloy/">Original site ↗</a>
+      </div>
+    </section>
+    <aside>
+      <fieldset id="edit" disabled>
+        <div class="line"><h2 id="desk-name">Your edit</h2><button type="button" id="reset" title="Restore the sample edit">Reset</button></div>
+        <label for="heading">Headline</label>
+        <input id="heading" type="text" autocomplete="off" spellcheck="false">
+        <label>Colors</label>
+        <div id="colors"></div>
+        <div id="photo" hidden>
+          <label for="file">Cover image</label>
+          <input id="file" type="file" accept="image/jpeg,image/png,image/webp">
+          <p id="error" role="alert"></p>
+          <p>Stays on this device. Save the image beside your JSON file.</p>
+        </div>
+        <a id="download" class="solid" download="edits.json">Save edits.json <span>↓</span></a>
+        <a id="asset" hidden download>Save image ↓</a>
+        <details>
+          <summary>Inspect your changes</summary>
+          <pre><code id="json"></code></pre>
+        </details>
+        <a id="studio-link" href="../demo/?studio=1" hidden>Pick elements in Studio ↗</a>
+      </fieldset>
+      <details class="guide">
+        <summary>How do I use this file?</summary>
+        <p>This preview edits a bundled example in memory. Open the original site, copy its URL and ask your agent to clone it using True Web Clone. Attach the saved file and any replacement image. Ask for a second version with the same interactions.</p>
+        <p>Use a new set of selectors for a different site. <a href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/playground">Run the example locally ↗</a></p>
+      </details>
+    </aside>
+  </main>
+  <noscript>Enable JavaScript to use the editor.</noscript>
+</body>
+</html>

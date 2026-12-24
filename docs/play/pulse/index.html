@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wave · Kinetic type</title>
+  <meta name="description" content="Hold to pull the letters apart. A kinetic type study with two rendering modes, made for True Web Clone.">
+  <link rel="stylesheet" href="type.css">
+  <script defer src="type.js"></script>
+</head>
+<body id="print">
+  <header>
+    <strong><i aria-hidden="true"></i>Phase</strong>
+    <span>Type in motion</span>
+    <button type="button" aria-label="Pause motion" id="play">Ⅱ</button>
+  </header>
+  <main>
+    <h1 id="word">WAVE</h1>
+    <canvas tabindex="0" aria-labelledby="word hint"></canvas>
+    <b id="press" hidden>Holding</b>
+  </main>
+  <footer>
+    <div class="switch" role="group" aria-label="Print style">
+      <button id="dot" aria-pressed="true" type="button">Dots</button>
+      <button id="line" aria-pressed="false" type="button">Lines</button>
+    </div>
+    <div id="hint">Press &amp; hold</div>
+    <span aria-hidden="true" id="meter"></span>
+  </footer>
+</body>
+</html>

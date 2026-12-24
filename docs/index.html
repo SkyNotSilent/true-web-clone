@@ -9,19 +9,21 @@
   <link rel="canonical" href="https://skynotsilent.github.io/true-web-clone/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="True Web Clone · One page, two releases">
-  <meta property="og:description" content="Turn a website into an editable local prototype. Watch the 32-second walkthrough.">
+  <meta property="og:title" content="True Web Clone · Clone, edit and replay interactive websites">
+  <meta property="og:description" content="Drag a 3D sculpture, remix a headline or swap a cover photo. Watch the 24-second film and try four live examples.">
   <meta property="og:url" content="https://skynotsilent.github.io/true-web-clone/">
   <meta property="og:image" content="https://skynotsilent.github.io/true-web-clone/media/poster.jpg">
   <meta property="og:image:width" content="1920">
   <meta property="og:image:height" content="1080">
-  <meta property="og:image:alt" content="Two versions of the Sideform record shop, one in blue and one in yellow.">
+  <meta property="og:image:alt" content="True Web Clone with an interactive metal sculpture and live website examples.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="True Web Clone · An editable local website clone">
   <meta name="twitter:description" content="Try a new design while keeping the original and checking the interactions.">
   <meta name="twitter:image" content="https://skynotsilent.github.io/true-web-clone/media/poster.jpg">
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="play/live.css">
   <script defer src="site.js"></script>
+  <script defer src="play/live.js"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -39,12 +41,12 @@
       },
       {
         "@type": "VideoObject",
-        "name": "True Web Clone | One page, two releases",
-        "description": "Capture a record label page, edit the release, then check its tracklist at desktop and mobile widths.",
+        "name": "True Web Clone | Four websites in motion",
+        "description": "See a WebGL sculpture, kinetic type, new photos and a record sleeve in action. Edit the title in Studio and try the controls again.",
         "thumbnailUrl": "https://skynotsilent.github.io/true-web-clone/media/poster.jpg",
         "contentUrl": "https://skynotsilent.github.io/true-web-clone/media/true-web-clone.mp4",
-        "duration": "PT32S",
-        "uploadDate": "2026-12-23"
+        "duration": "PT24S",
+        "uploadDate": "2026-12-24"
       }
     ]
   }
@@ -54,6 +56,7 @@
   <header class="wrap">
     <a class="brand" href="./"><img src="icon.svg" width="29" height="29" alt="">True Web Clone</a>
     <nav aria-label="Project">
+      <a href="play/">Playground</a>
       <a href="#film">Film</a><a href="#start">Install</a>
       <a href="https://github.com/SkyNotSilent/true-web-clone/blob/main/README.zh-CN.md" lang="zh-CN">中文</a>
       <a href="https://github.com/SkyNotSilent/true-web-clone">GitHub ↗</a>
@@ -63,33 +66,43 @@
     <section class="hero wrap">
       <div>
         <p class="kicker">Open source &nbsp; / &nbsp; Codex skill</p>
-        <h1>Clone a page.<br><em>Make it yours.</em></h1>
-        <p class="lede">Save a working page locally. Try new copy, colors and images, then check that the interactions still work on desktop and mobile.</p>
-        <div class="actions"><a class="cta" href="#start">Get the skill <span>↓</span></a><a class="watch" href="#film">▶ &nbsp; Watch 32s</a></div>
+        <h1>Clone a page.<br><em>Keep it moving.</em></h1>
+        <p class="lede">Save a working copy. Change the words, colors and images. Replay the same gestures to see what still works.</p>
+        <div class="actions"><a class="cta" href="#start">Get the skill <span>↓</span></a><a class="watch" href="#film">▶ &nbsp; Watch 24s</a></div>
       </div>
-      <figure>
-        <div class="proof">
-          <div class="bar"><i></i><i></i><i></i><span id="file">original / Night Shift</span></div>
-          <img id="shot" fetchpriority="high" alt="Night Shift album page with a blue sleeve and Tracklist button" src="media/before.jpg" width="1440" height="900">
-        </div>
+      <figure aria-label="Interactive examples">
+        <div id="samples" role="group" aria-label="Choose a site"></div>
+        <div id="stage" aria-busy="true"></div>
         <figcaption>
-          <div class="switch" role="group" aria-label="Compare saved screenshots"><button type="button" aria-pressed="true" data-mode="before">Original</button><button type="button" aria-pressed="false" data-mode="after">Edited</button></div>
-          <a href="demo/?studio=1">Edit this page ↗</a>
+          <div class="choose" role="group" aria-label="Version"><button type="button" aria-pressed="true" data-version="original">Original</button><button type="button" data-version="edited">Edited</button></div>
+          <a id="customize" href="play/">Edit it yourself ↗</a>
         </figcaption>
+        <noscript><a href="play/">Open the playground</a> with JavaScript enabled.</noscript>
       </figure>
     </section>
     <section id="film">
       <div class="wrap">
         <div class="section-title">
-          <div><p class="kicker">Sideform &nbsp; / &nbsp; Product film</p><h2>One page, two releases.</h2></div>
+          <div><p class="kicker">Product film &nbsp; / &nbsp; 24s at 60 fps</p><h2>Four sites in motion.</h2></div>
           <a href="media/true-web-clone.mp4" download>Download MP4 ↓</a>
         </div>
-        <video poster="media/poster.jpg" preload="metadata" playsinline controls width="1920" height="1080" aria-label="Clone and edit a record label page">
+        <video poster="media/poster.jpg" preload="none" playsinline controls width="1920" height="1080" aria-label="Clone, edit and interact with four example websites">
           <source src="media/true-web-clone.mp4" type="video/mp4">
           <track kind="captions" srclang="en" label="English" src="media/en.vtt">
+          <track kind="subtitles" srclang="zh-Hans" label="简体中文" src="media/zh.vtt">
           <a href="media/true-web-clone.mp4">Open the walkthrough</a>
         </video>
-        <details><summary>Read the walkthrough</summary><p>Capture the Night Shift release page. Open Tracklist in the reference and the local copy. Select the title in Studio, type Day Break and export edits.json. Add palette, artist and button changes to that file. Build a second version and open Explore tracks in both layouts.</p></details>
+        <div id="chapters" role="group" aria-label="Play a chapter" hidden>
+          <button data-frame="0"><span>00:00</span> Rotate</button>
+          <button data-frame="206"><span>00:03</span> Hold</button>
+          <button data-frame="412"><span>00:07</span> Swipe</button>
+          <button data-frame="617"><span>00:10</span> Edit</button>
+          <button data-frame="823"><span>00:14</span> Tracks</button>
+          <button data-frame="1029"><span>00:17</span> Touch</button>
+          <button data-frame="1234"><span>00:21</span> Remix</button>
+        </div>
+        <details><summary>Read the walkthrough</summary><p>Drag the metal sculpture and change its finish. Hold the moving type, then release it. Swap the running cover for a cycling photo and swipe to the next story. In Studio, rename Night Shift to Day Break and export the edit. Add the sleeve colors and artist to that file, then open the redesigned tracklist. Try the controls on a phone.</p></details>
+        <p class="film-links"><a href="play/">Try the four sites ↗</a><a href="https://github.com/SkyNotSilent/true-web-clone/tree/main/examples/playground">Reproduce the captures ↗</a></p>
       </div>
     </section>
     <section class="wrap process">

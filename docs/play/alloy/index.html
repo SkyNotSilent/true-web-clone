@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alloy · Three forms in motion</title>
+  <meta name="description" content="Drag a metal sculpture or switch between three forms. An original interactive WebGL example for True Web Clone.">
+  <link rel="stylesheet" href="form.css">
+  <script defer src="form.js"></script>
+</head>
+<body id="gallery">
+  <header>
+    <strong><i aria-hidden="true"></i>Forma</strong>
+    <span>Material studies</span>
+    <button type="button" id="play" aria-label="Pause rotation"><i></i></button>
+  </header>
+  <main>
+    <h1 id="title">Alloy</h1>
+    <canvas data-form="1" id="model" tabindex="0" aria-label="Metal sculpture. Drag or use arrow keys to rotate."></canvas>
+  </main>
+  <footer>
+    <div class="index"><b id="number">01</b><span> / 03</span></div>
+    <span id="hint">Drag to rotate</span>
+    <div class="control">
+      <button type="button" aria-label="Previous form" id="previous">←</button>
+      <button type="button" aria-label="Next form" id="next">→</button>
+    </div>
+  </footer>
+</body>
+</html>

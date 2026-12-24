@@ -1,0 +1,76 @@
+/* Shared live preview. The sample selector never covers the page being tested. */
+[hidden] { display: none !important }
+#stage {
+  position: relative;
+  width: 100%;
+  background: #292a26;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 9px;
+  aspect-ratio: 16/10;
+}
+#stage[aria-busy="true"]::after {
+  content: "Opening preview…";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #272823;
+  font: 13px ui-monospace, monospace;
+}
+#stage iframe {
+  display: block;
+  border: none;
+  transform-origin: 0 0;
+}
+#stage>a { display: block; padding: 1.5em }
+#samples {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: clamp(5px,.75vw,14px);
+}
+#samples button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(6px,.7vw,15px);
+  background: #292a27;
+  font-size: clamp(14px,1.05vw,18px);
+  font-weight: 550;
+  letter-spacing: -.025em;
+  padding: 9px 6px;
+  color: #d6d7cf;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  transition: background .15s, border-color .15s;
+}
+#samples button:hover { background: #393a36 }
+#samples button[aria-pressed=true] { border-color: var(--lime); color: var(--lime); background: #252820 }
+#samples img {
+  width: clamp(38px,3.4vw,64px);
+  aspect-ratio: 1.65;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.choose {
+  display: flex;
+  background: #31322d;
+  border-radius: 30px;
+  padding: 4px;
+}
+.choose button {
+  padding: 7px 17px;
+  border-radius: 30px;
+  font-size: 15px;
+  font-weight: 550;
+  letter-spacing: -.018em;
+  color: #d0d0ca;
+}
+.choose button[aria-pressed=true] { background: var(--paper); color: var(--ink) }
+.choose button[data-version="edited"][aria-pressed=true] { background: var(--lime) }
+@media(max-width:580px), (min-width:951px) and (max-width:1090px) {
+  #samples button { flex-direction: column; gap: 4px; padding: 7px 4px; font-size: 13px }
+  #samples img { width: min(100%,60px) }
+  .choose button { font-size: 13px; padding: 7px 11px }
+}
+@media(max-width:355px) { .choose button { font-size: 12px; padding: 7px 9px } }

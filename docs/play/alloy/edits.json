@@ -1,0 +1,4 @@
+[
+  { "selector": "#gallery", "style": { "--paper": "#182cee", "--ink": "#f7ffcc", "--metal": "#7de9fc" } },
+  { "selector": "#title", "text": "Flux" }
+]

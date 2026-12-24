@@ -1,0 +1,15 @@
+{
+  "url": "https://skynotsilent.github.io/true-web-clone/play/alloy/",
+  "experience": true,
+  "browser": "chrome",
+  "ready": "#model[data-renderer=webgl2]",
+  "steps": [
+    { "name": "Pause auto-rotation", "click": "#play", "exposed": "#play[aria-label^=Play]", "waitMs": 450 },
+    { "name": "Check the stopped model", "still": true, "waitMs": 600 },
+    { "name": "Drag from left to right", "view": "desktop", "drag": [0.4,0.54,0.73,0.36], "startOn": "#model", "motion": true, "waitMs": 600 },
+    { "name": "Turn by touch", "view": "mobile", "swipe": [0.27,0.64,0.75,0.48], "startOn": "#model", "motion": true, "waitMs": 600 },
+    { "name": "Next form", "click": "#next", "exposed": "#model[data-form='2']", "motion": true, "waitMs": 760 },
+    { "name": "Return to first form", "click": "#previous", "exposed": "#model[data-form='1']", "motion": true, "waitMs": 760 },
+    { "name": "Resume", "click": "#play", "exposed": "#play[aria-label^=Pause]", "motion": true, "waitMs": 750 }
+  ]
+}

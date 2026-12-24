@@ -1,0 +1,103 @@
+* { box-sizing: border-box }
+body {
+  --base: #121310;
+  --type: #e0fa33;
+  --marks: #faf8ec;
+  margin: 0;
+  background: var(--base);
+  color: var(--marks);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+header, footer {
+  position: absolute;
+  pointer-events: none;
+  left: 4vw;
+  right: 4vw;
+  z-index: 1;
+  font: 600 clamp(11px,1vw,22px) ui-monospace, Menlo, monospace;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header { top: 5vh }
+footer { bottom: 5vh }
+header span, #hint {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+strong {
+  display: flex;
+  align-items: center;
+  text-transform: none;
+  gap: .32em;
+  font: 700 clamp(22px,3.25vw,88px)/1 "Helvetica Neue",Helvetica,Arial,sans-serif;
+  letter-spacing: -.07em;
+}
+i {
+  width: .87em;
+  height: .87em;
+  background: repeating-radial-gradient(circle at 0 100%,var(--type) 0 9%,transparent 9.5% 14%);
+  clip-path: circle(97% at 0 100%);
+}
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  cursor: crosshair;
+  touch-action: none;
+}
+h1 {
+  position: absolute;
+  clip-path: inset(100%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+button {
+  cursor: pointer;
+  pointer-events: auto;
+  border: 1px solid;
+  color: inherit;
+  border-radius: 42px;
+  background: none;
+  padding: .68em 1.1em;
+  font: 500 clamp(14px,1.3vw,27px)/1.1 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+button:focus-visible, canvas:focus-visible { outline: 2px dashed var(--marks); outline-offset: -4px }
+button[aria-pressed="true"],button:hover { background: var(--type); border-color: var(--type); color: var(--base) }
+#play { padding: 0; width: clamp(40px,3.7vw,70px); aspect-ratio: 1; font-weight: 700; border: none }
+#meter {
+  width: min(9em,14vw);
+  height: 1.6em;
+  background: repeating-linear-gradient(to right, currentColor 0 2px,transparent 2px 5px);
+}
+#press {
+  position: absolute;
+  bottom: 14vh;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--marks);
+  color: var(--base);
+  padding: .45em .8em;
+  font: 600 clamp(11px,1.1vw,23px) ui-monospace, monospace;
+  pointer-events: none;
+  text-transform: uppercase;
+}
+@media (max-width: 690px) {
+  header span, #meter { display: none }
+  #hint { position: static; transform: none }
+  button { padding: .74em .95em }
+}
+@media (max-aspect-ratio: .92) {
+  strong { font-size: 7.8vw }
+  header { top: 3vh }
+  footer { bottom: 3.8vh }
+  #meter, header span { display: none }
+  #hint { position: static; transform: none }
+}

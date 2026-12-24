@@ -2,13 +2,29 @@
 
 **把一个网页变成可以继续改的本地原型。** 保留原件，试几套文案和视觉方案，再看菜单、轮播或曲目列表还能不能用。
 
-[在线试改](https://skynotsilent.github.io/true-web-clone/demo/?studio=1) · [看 32 秒演示](https://skynotsilent.github.io/true-web-clone/#film) · [下载 Skill](https://skynotsilent.github.io/true-web-clone/download/true-web-clone.zip) · [交互实测](https://skynotsilent.github.io/true-web-clone/trials.html) · [English](README.md)
+[在线试改四个网站](https://skynotsilent.github.io/true-web-clone/play/) · [看 24 秒演示](https://skynotsilent.github.io/true-web-clone/#film) · [下载 Skill](https://skynotsilent.github.io/true-web-clone/download/true-web-clone.zip) · [交互实测](https://skynotsilent.github.io/true-web-clone/trials.html) · [English](README.md)
 
-[![True Web Clone 唱片页改版演示](docs/media/poster.jpg)](https://skynotsilent.github.io/true-web-clone/#film)
+<a href="https://skynotsilent.github.io/true-web-clone/#film">
+  <picture>
+    <source media="(prefers-reduced-motion: no-preference)" srcset="docs/media/preview.webp">
+    <img src="docs/media/poster.jpg" width="960" alt="观看 True Web Clone 的 3D 雕塑、粒子字、图片轮播和唱片改版演示">
+  </picture>
+</a>
 
 这是一个开源的 Codex Skill，也可以直接在命令行使用。它用 Playwright 记录页面实际加载的 HTML、CSS、脚本、字体和媒体，在本地回放桌面和移动端操作。遇到新网址时，按页面中发现的资源和控件工作。安装包里没有针对获奖网站的专用脚本。
 
-**[免安装试改一张唱片](https://skynotsilent.github.io/true-web-clone/demo/?studio=1)**。点选 **Night Shift**，换个专辑名。点 **Preview page**，打开 **Tracklist** 看唱片滑出，再收回去。点 **Export edits** 下载改动文件，刷新页面即可重新开始。[原始示例](https://skynotsilent.github.io/true-web-clone/demo/)始终保留。
+## 改完再试一次
+
+打开任一案例，改标题或颜色。操作过程中切换 **Original** 和 **Edited**，可以在同一个状态下看前后差别。[在线演示](https://skynotsilent.github.io/true-web-clone/play/)直接在浏览器内预览四个内置示例。下载 `edits.json` 后，可[把同一份改动应用到本地副本](examples/playground/)。
+
+| 动手试 | 试着改 | 改完怎么验 |
+| --- | --- | --- |
+| [3D 雕塑](https://skynotsilent.github.io/true-web-clone/play/#alloy) | 金属配色和标题 | 拖动旋转，切换造型，再切回来。 |
+| [粒子文字](https://skynotsilent.github.io/true-web-clone/play/#pulse) | 字母和颜色 | 长按、拖动、松开，再从圆点切换到线条。 |
+| [照片轮播](https://skynotsilent.github.io/true-web-clone/play/#trail) | 换一张本地封面图 | 滑到雪景再回来。导出时把封面和 JSON 放在同一目录。 |
+| [唱片商店](https://skynotsilent.github.io/true-web-clone/play/#vinyl) | 专辑名和封套 | 打开曲目，再收回唱片。 |
+
+**[在 Studio 里点选元素](https://skynotsilent.github.io/true-web-clone/demo/?studio=1)**。选中 **Night Shift**，换个专辑名。点 **Preview page**，打开 **Tracklist** 看唱片滑出，再收回去。点 **Export edits** 下载改动文件。[原始示例](https://skynotsilent.github.io/true-web-clone/demo/)始终保留。
 
 ## 适合什么场景
 
@@ -93,11 +109,13 @@ node "$SKILL/scripts/play.mjs" outputs/variant --browser chrome --touch
 
 已知具体任务时，先运行 `node "$SKILL/scripts/clone.mjs" "$URL" --inspect --out outputs/scout`，根据 `TARGETS.json` 补全 `outputs/scout/plan.json` 的操作，再将计划交给采集命令并指定新目录。[操作计划指南](skills/true-web-clone/references/runner.md)涵盖开场采样、位移方向、触摸手势和多视频播放检查。WebGPU 或特定编码可在已安装 Chrome 时加入 `--browser chrome`。
 
+同样的屏幕宽度，1×、2× 和 3× 设备可能请求不同图片。遇到高分屏漏图，在[采集计划](skills/true-web-clone/references/runner.md#check-responsive-images-on-a-phone)中加上 `"extraMobileDpr":[2,3]`，重新采集，再用 `--touch --dpr 2` 复验原件和改版。
+
 ## 使用 Skill 有什么差别
 
 [十个 Awwwards 获奖网站的 GPT‑5.6 sol 实测](examples/motion-trial/README.zh-CN.md)覆盖 WebGPU 画廊、多视频面板、轮换标题、沉浸式展览、虚拟滚动、长按文字漩涡、双转盘、生成艺术、3D 章节跳转和带实时钟面的滑动作品集。使用与不使用 Skill 的 Agent 都从干净上下文开始。我们先在 Chrome 里操作原站，再阻断副本外网请求，对复刻件和改版件重做相同动作。
 
-**[关掉面板，等两秒会怎样？](https://skynotsilent.github.io/true-web-clone/trials.html)** 在 Baseline Studio 的细化复测里，两组都播出了三支视频。无 Skill 组短暂返回首页后出现错误，使用组能继续播放。首轮恰好是无 Skill 组能返回，旧版 Skill 没能启动播放。[逐站结果和数据](examples/motion-trial/README.zh-CN.md)保留了两轮不同的任务要求和工具版本。
+**[关掉面板，等两秒会怎样？](https://skynotsilent.github.io/true-web-clone/trials.html)** 在 Baseline Studio 的细化复测里，两组都播出了三支视频。无 Skill 改版短暂返回首页后出现错误，使用组继续播放。随后按正常速度重测三轮，都出现了这个差别。两次控制动画时钟的录制都没捕捉到错误。[逐站结果和数据](examples/motion-trial/README.zh-CN.md)分开记录了原对照和工程复验。
 
 **[暂停时点击，画布还会有反应吗？](https://skynotsilent.github.io/true-web-clone/trials.html#pulse)** booleanSequence 的两版都能激起涟漪。切换符号以后，无 Skill 版连同整个蓝白主题一起改了色。使用组只把指定的说明改黄。我们又用第二份 JSON 单独调整说明区的底色，解决白底黄字偏淡的问题。
 

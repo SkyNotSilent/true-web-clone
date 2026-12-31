@@ -77,6 +77,35 @@ test('clone both widths, click, scroll and replay after disconnecting the source
   assert.match(await readFile(join(out, css.file), 'utf8'), /red/);
 });
 
+test('follow an asset redirect only through allowed origins', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'twc-redirect-'));
+  const asked = [];
+  const outside = await fixture(t, (req, res) => { asked.push(req.url); res.end('no'); });
+  const cdn = await fixture(t, (req, res) => {
+    if (req.url === '/lib') return res.writeHead(302, { Location: '/lib@2/main.js' }).end();
+    if (req.url === '/lib@2/main.js') return res.writeHead(200, { 'Content-Type': 'text/javascript' })
+      .end('document.querySelector("main").hidden = false');
+    if (req.url === '/loop.js') return res.writeHead(302, { Location: '/loop.js' }).end();
+    res.writeHead(404).end();
+  });
+  const { url } = await fixture(t, (req, res) => {
+    if (req.url === '/away.js') return res.writeHead(302, { Location: outside.url + '/secret.js' }).end();
+    if (req.url === '/signed.js') return res.writeHead(302, { Location: cdn.url + '/lib?token=a' }).end();
+    res.writeHead(200, { 'Content-Type': 'text/html' }).end(`<h1>Atlas</h1><main hidden>Ready</main>
+      <script src="${cdn.url}/lib"></script><script src="${cdn.url}/loop.js"></script>
+      <script src="/away.js"></script><script src="/signed.js"></script>`);
+  });
+  const plan = join(root, 'plan.json');
+  const out = join(root, 'result');
+  await writeFile(plan, JSON.stringify({ url, origins: [cdn.url], ready: 'main:visible', settleMs: 50, steps: [] }));
+  const result = await run(plan, '--out', out);
+  assert.equal(result.code, 2, result.stderr + result.stdout);
+  const { assets, failed } = await json(join(out, 'ASSETS.json'));
+  assert.deepEqual(assets.map(a => a.url).sort(), [url + '/', cdn.url + '/lib'].sort());
+  assert.deepEqual(failed.sort(), ['302 ' + url + '/away.js', '302 ' + url + '/signed.js', '302 ' + cdn.url + '/loop.js'].sort());
+  assert.deepEqual(asked, []);
+});
+
 test('reject a challenge instead of calling two identical error pages a match', async t => {
   const { url } = await fixture(t, (_, res) => res.writeHead(429).end('Security check'));
   const out = join(await mkdtemp(join(tmpdir(), 'twc-')), 'result');

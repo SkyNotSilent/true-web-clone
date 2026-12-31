@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtemp, mkdir, writeFile, symlink, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdtemp, mkdir, readFile, writeFile, symlink, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { localize, serve } from '../skills/true-web-clone/scripts/serve.mjs';
 import { publicUrl } from '../skills/true-web-clone/scripts/capture.mjs';
+import { launch } from '../skills/true-web-clone/scripts/experience.mjs';
 
 test('avoid persisting credentials or common signed URL parameters', () => {
   for (const url of ['file:///etc/passwd', 'https://a:b@site.test', 'https://site.test/?access_token=example',
@@ -38,13 +40,13 @@ test('serve only registered files, remove excluded scripts and honor byte ranges
   const assets = [
     { url, file: 'index.html', type: 'text/html' },
     { url: url + 'a.mp4', file: 'assets/a.mp4', type: 'video/mp4' },
-    { url: url + 'original.css', file: 'assets/original.css', type: 'text/css' },
+    { url: url + 'original.js', file: 'assets/original.js', type: 'text/javascript' },
     { url: url + 'elsewhere', file: 'assets/link', type: 'text/plain' }
   ];
   await writeFile(join(dir, 'ASSETS.json'), JSON.stringify({ assets, plan: { url, origins: [] } }));
-  const css = 'body {background: url(https://site.test/picture.webp)}';
-  await writeFile(join(dir, 'assets/original.css'), css);
-  await writeFile(join(dir, 'index.html'), '<head><link href="/original.css" integrity="example"><script src="//cdn.carbonads.com/a.js"></script><script src="/main.js"></script></head>');
+  const js = 'new Image().src = "https://site.test/picture.webp"';
+  await writeFile(join(dir, 'assets/original.js'), js);
+  await writeFile(join(dir, 'index.html'), '<head><script src="/original.js" integrity="example"></script><script src="//cdn.carbonads.com/a.js"></script><script src="/main.js"></script></head>');
   await writeFile(join(dir, 'assets/a.mp4'), '012345');
   await writeFile(join(root, 'elsewhere'), 'outside');
   await symlink(join(root, 'elsewhere'), join(dir, 'assets/link'));
@@ -55,7 +57,8 @@ test('serve only registered files, remove excluded scripts and honor byte ranges
   const html = await home.text();
   assert(!html.includes('carbonads'));
   assert(html.includes('main.js'));
-  assert.equal(await (await fetch(preview.url + 'original.css')).text(), css);
+  assert(html.includes('integrity="example"'));
+  assert.equal(await (await fetch(preview.url + 'original.js')).text(), js);
   const range = await fetch(preview.url + 'a.mp4', { headers: { Range: 'bytes=2-4' } });
   assert.equal(range.status, 206);
   assert.equal(range.headers.get('content-range'), 'bytes 2-4/6');
@@ -63,6 +66,36 @@ test('serve only registered files, remove excluded scripts and honor byte ranges
   assert.equal((await fetch(preview.url + 'ASSETS.json')).status, 404);
   assert.equal((await fetch(preview.url + 'elsewhere')).status, 403);
   assert.equal((await fetch(preview.url, { method: 'POST' })).status, 403);
+});
+
+test('a hashed stylesheet reaches its captured font and the browser accepts it', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'twc-hash-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await mkdir(join(dir, 'assets'));
+  const url = 'https://site.test/', cdn = 'https://cdn.test/';
+  const css = 'h1 { color: rgb(1, 2, 3); background: url(' + cdn + 'dot.svg) }';
+  const hash = 'sha256-' + createHash('sha256').update(css).digest('base64');
+  const page = '<head><link rel="stylesheet" integrity="' + hash + '" crossorigin="anonymous" href="' + cdn + 'main.css?a=1&amp;b=2"></head><h1>Shop</h1>';
+  await writeFile(join(dir, 'ASSETS.json'), JSON.stringify({ plan: { url, origins: ['https://cdn.test'] }, assets: [
+    { url, file: 'index.html', type: 'text/html' },
+    { url: cdn + 'main.css?a=1&b=2', file: 'assets/main.css', type: 'text/css; charset=utf-8' },
+    { url: cdn + 'dot.svg', file: 'assets/dot.svg', type: 'image/svg+xml' }
+  ] }));
+  await writeFile(join(dir, 'index.html'), page);
+  await writeFile(join(dir, 'assets/main.css'), css);
+  await writeFile(join(dir, 'assets/dot.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>');
+  const preview = await serve(dir);
+  t.after(() => preview.server.close());
+  const browser = await launch({});
+  t.after(() => browser.close());
+  const tab = await browser.newPage();
+  const loaded = [];
+  tab.on('response', r => loaded.push(r.status() + ' ' + new URL(r.url()).pathname));
+  await tab.goto(preview.url, { waitUntil: 'networkidle' });
+  assert.equal(await tab.locator('h1').evaluate(el => getComputedStyle(el).color), 'rgb(1, 2, 3)');
+  assert(loaded.some(l => l.startsWith('200') && l.endsWith('/dot.svg')), loaded.join());
+  assert.equal(await readFile(join(dir, 'index.html'), 'utf8'), page);
+  assert.equal(await readFile(join(dir, 'assets/main.css'), 'utf8'), css);
 });
 
 test('discover public static origins without granting access to arbitrary endpoints', async () => {

@@ -153,15 +153,37 @@ export function recorder(dir, plan, { maxFiles = 1500 } = {}) {
     return withSlot(() => collect(route, seen, url, skip));
   }
 
+  // Follow an asset's redirect one hop at a time. Every hop passes the same checks as a
+  // direct request before it is contacted. A refused hop leaves the redirect as a failure.
+  async function follow(route, response, url, headers) {
+    const type = route.request().resourceType();
+    for (let hops = 0; hops < 5 && [301, 302, 303, 307, 308].includes(response.status()); hops++) {
+      const location = response.headers().location;
+      if (!location || !URL.canParse(location, url)) break;
+      const next = new URL(location, url);
+      try { publicUrl(next); } catch { break; }
+      if (incidental(next)) break;
+      if (!origins.has(next.origin) && !(plan.publicAssets && await assetAllowed(next, type, resolveHost, plan.url))) break;
+      if (next.origin !== url.origin) headers = { ...headers, cookie: '' };
+      await response.dispose();
+      url = next;
+      response = await route.fetch({ url: url.href, maxRedirects: 0, maxRetries: 1, timeout: Math.min(plan.timeoutMs, 30000), headers });
+    }
+    return { response, url };
+  }
+
   async function collect(route, seen, url, skip) {
     if (!entries.has(url.href) && (entries.size >= maxFiles || total >= maxBytes)) return skip('budget');
-    // Observe the public GET once. Do not automatically follow redirects to other origins.
-    let response;
+    // Observe the public GET once. Never let the client follow a redirect unchecked.
+    let response, final = url;
     try {
       const headers = route.request().headers();
       delete headers.range;
       if (!origins.has(url.origin)) headers.cookie = '';
       response = await route.fetch({ maxRedirects: 0, maxRetries: 1, timeout: Math.min(plan.timeoutMs, 30000), headers });
+      if (!route.request().isNavigationRequest()) {
+        ({ response, url: final } = await follow(route, response, url, headers));
+      }
       const status = response.status();
       if (status !== 200) {
         failed.add(status + ' ' + url.origin + url.pathname);
@@ -169,10 +191,9 @@ export function recorder(dir, plan, { maxFiles = 1500 } = {}) {
       }
       if (!entries.has(url.href)) {
         const type = response.headers()['content-type'] || 'application/octet-stream';
-        if (!origins.has(url.origin)) {
-          if (/text\/html|application\/xhtml/i.test(type)) return skip('external HTML');
-          if (!plan.origins.includes(url.origin)) plan.origins.push(url.origin);
-        }
+        const external = !origins.has(url.origin);
+        if ((external || !origins.has(final.origin)) && /text\/html|application\/xhtml/i.test(type)) return skip('external HTML');
+        if (external && !plan.origins.includes(url.origin)) plan.origins.push(url.origin);
         if (!await store(url, type, await response.body())) return skip('budget');
       }
       seen.add(url.pathname + url.search);

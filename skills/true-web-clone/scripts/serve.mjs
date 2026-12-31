@@ -347,12 +347,20 @@ export async function serve(dir, { studio = '' } = {}) {
       .replace(/[<\u007f-\uffff]/g, ch => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
     extra = '(' + applyChanges.toString() + ')(' + json + ');\n' + extra;
   }
-  // Files covered by subresource integrity must keep their original bytes.
+  // A script covered by subresource integrity keeps its original bytes. A stylesheet has
+  // to point at captured fonts and images, so its tag gives up the hash instead.
+  const styles = new Set(assets.filter(a => /^text\/css\b/i.test(a.type)).map(a => a.url));
+  const hashed = /<(?:script|link)\b[^>]*\sintegrity\s*=[^>]*>/gi;
+  const target = tag => {
+    const src = tag.match(/\s(?:src|href)=["']([^"']+)["']/i)?.[1]?.replaceAll('&amp;', '&');
+    return src && URL.canParse(src, plan.url) ? new URL(src, plan.url).href : null;
+  };
+  const releaseStyles = html => html.replace(hashed, tag => styles.has(target(tag))
+    ? tag.replace(/\sintegrity\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, '') : tag);
   const exact = new Set();
   const html = await readFile(join(root, 'index.html'), 'utf8');
-  for (const [tag] of html.matchAll(/<(?:script|link)\b[^>]*\sintegrity\s*=[^>]*>/gi)) {
-    const src = tag.match(/\s(?:src|href)=["']([^"']+)["']/i)?.[1];
-    if (src && URL.canParse(src, plan.url)) exact.add(new URL(src.replaceAll('&amp;', '&'), plan.url).href);
+  for (const [tag] of html.matchAll(hashed)) {
+    if (!styles.has(target(tag))) exact.add(target(tag));
   }
   const server = createServer(async (req, res) => {
     const reject = code => res.writeHead(code).end();
@@ -365,8 +373,9 @@ export async function serve(dir, { studio = '' } = {}) {
       let bytes = await readFile(file);
       if (!exact.has(asset.url) && !/^text\/x-component\b/i.test(asset.type) &&
           /^text\/|javascript|json|svg\+xml/i.test(asset.type)) {
-        const rewrite = asset.file === 'index.html' ? localizeDocument : localize;
-        bytes = Buffer.from(rewrite(bytes.toString(), origins, local, direct));
+        bytes = Buffer.from(asset.file === 'index.html'
+          ? localizeDocument(releaseStyles(bytes.toString()), origins, local, direct)
+          : localize(bytes.toString(), origins, local, direct));
       }
       const headers = {
         'Content-Type': asset.type,
